@@ -1197,9 +1197,9 @@
               "version-constraint": ">=2.1.29,<3.4.0"
             },
             {
-              "description": "Add CO2 compensation fee support to wallee refund webhook (ported to 3.4.0's Model/Webhook/Refund/SuccessfulCommand.php)",
-              "filename": "vendor/creativestyle/magento-patches/optional/wallee/magento-2/add-co2-compensation-fee-to-wallee-refund_v3_4_0.patch",
-              "version-constraint": ">=3.4.0"
+              "description": "Add CO2 compensation fee support to wallee refund webhook (ported to 3.5.3's Model/Webhook/Refund/SuccessfulCommand.php)",
+              "filename": "vendor/creativestyle/magento-patches/optional/wallee/magento-2/add-co2-compensation-fee-to-wallee-refund_v3_5_3.patch",
+              "version-constraint": ">=3.5.3"
             },
             {
               "description": "Return dummy user ID/API key/space ID instead of throwing when wallee is unconfigured or the stored API secret cannot be decrypted (prod dump + local crypt key), so setup:upgrade and checkout/order placement don't crash in dev/staging/CI",
