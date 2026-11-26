@@ -1,0 +1,27 @@
+diff --git a/Controller/Account/EditPost.php b/Controller/Account/EditPost.php
+index 437aaae..8ef3ef0 100644
+--- a/Controller/Account/EditPost.php
++++ b/Controller/Account/EditPost.php
+@@ -248,6 +248,11 @@ class EditPost extends AbstractAccount implements CsrfAwareActionInterface, Http
+                 $this->disableAddressValidation($customerCandidate);
+
+                 $this->customerRepository->save($customerCandidate);
++                // BEGIN PATCH
++                if ($isEmailChanged) {
++                    $this->sessionCleaner->clearFor((int) $customer->getId());
++                }
++                // END PATCH
+                 $updatedCustomer = $this->customerRepository->getById($customerCandidate->getId());
+
+                 $this->getEmailNotification()->credentialsChanged(
+@@ -416,7 +421,9 @@ class EditPost extends AbstractAccount implements CsrfAwareActionInterface, Http
+                     $currentCustomerDataObject->getId(),
+                     $this->getRequest()->getPost('current_password')
+                 );
+-                $this->sessionCleaner->clearFor((int) $currentCustomerDataObject->getId());
++                // BEGIN PATCH
++                // $this->sessionCleaner->clearFor((int) $currentCustomerDataObject->getId());
++                // END PATCH
+                 return true;
+             } catch (InvalidEmailOrPasswordException $e) {
+                 throw new InvalidEmailOrPasswordException(

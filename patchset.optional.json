@@ -592,6 +592,11 @@
                 "version-constraint": ">=103.0.5"
             },
             {
+                "description": "Clear customer sessions only after a successful e-mail change, so a failed change (e.g. e-mail already used) does not log the customer out",
+                "filename": "vendor/creativestyle/magento-patches/optional/magento/module-customer/m248-clear-sessions-only-after-successful-email-change.patch",
+                "version-constraint": "103.0.8-p5"
+            },
+            {
                 "description": "Fix email notification getWebsiteStoreId method return type",
                 "filename": "vendor/creativestyle/magento-patches/optional/magento/module-customer/fix-email-notification-get-website-store-id-return-type.patch",
                 "version-constraint": "103.0.4"
