@@ -1,0 +1,97 @@
+Fixes UI component configuration leaking between areas through the shared cache entry.
+
+Root cause: Magento\Ui\Config\Data caches the merged configuration of a UI component under
+"ui_component_configuration_data_<componentName>". The configuration is read from the
+ui_component files of the current design theme (AggregatedFileCollector uses
+DesignInterface::getDesignTheme(), i.e. the theme's area and its parent chain), but the cache
+id contains neither the area nor the theme. A storefront request to
+/mui/index/render/?namespace=<admin listing> caches an empty configuration, after which the
+admin grid fails with "UiComponentFactory::argumentsResolver(): Argument #2 ($componentData)
+must be of type array, null given". In the opposite order the storefront reads the admin
+configuration and renders admin listings that declare no aclResource to anonymous visitors.
+Fix: cache the configuration under
+"ui_component_<theme area>_<theme id>_configuration_data_<componentName>", built from the same
+design theme the file collector reads, so every area and theme reads and writes its own entry.
+
+Gotchas:
+- The key follows the design theme, not App\State: store environment emulation switches the
+  design to a storefront theme while App\State stays adminhtml, and the file collector then
+  reads storefront files.
+- The id deliberately uses a prefix outside the legacy "ui_component_configuration_data_"
+  namespace. The unpatched code caches an entry for any namespace a request asks for, so a
+  legacy entry left in a cache that survives the deployment could otherwise be read as a
+  scoped configuration.
+- Cache ids only allow [a-zA-Z0-9_{}], hence the numeric theme id instead of the theme path.
+
+diff --git a/Config/Data.php b/Config/Data.php
+index 27be9a1..a476667 100644
+--- a/Config/Data.php
++++ b/Config/Data.php
+@@ -64,6 +64,13 @@ class Data implements \Magento\Framework\Config\DataInterface
+      */
+     private $argumentInterpreter;
+ 
++    // BEGIN PATCH
++    /**
++     * @var \Magento\Framework\View\DesignInterface
++     */
++    private $design;
++    // END PATCH
++
+     /**
+      * @param string $componentName
+      * @param ReaderFactory $readerFactory
+@@ -76,7 +83,11 @@ class Data implements \Magento\Framework\Config\DataInterface
+         ReaderFactory $readerFactory,
+         CacheInterface $cache,
+         SerializerInterface $serializer,
+-        InterpreterInterface $argumentInterpreter
++        // BEGIN PATCH
++        // InterpreterInterface $argumentInterpreter
++        InterpreterInterface $argumentInterpreter,
++        ?\Magento\Framework\View\DesignInterface $design = null
++        // END PATCH
+     ) {
+         $this->readerFactory = $readerFactory;
+         $this->cache = $cache;
+@@ -84,6 +95,10 @@ class Data implements \Magento\Framework\Config\DataInterface
+         $this->componentName = $componentName;
+         $this->argumentInterpreter = $argumentInterpreter;
+         $this->cacheId = static::CACHE_ID . '_' . $componentName;
++        // BEGIN PATCH
++        $this->design = $design
++            ?? \Magento\Framework\App\ObjectManager::getInstance()->get(\Magento\Framework\View\DesignInterface::class);
++        // END PATCH
+     }
+ 
+     /**
+@@ -93,14 +108,27 @@ class Data implements \Magento\Framework\Config\DataInterface
+      */
+     private function initData()
+     {
+-        $data = $this->cache->load($this->cacheId);
++        // BEGIN PATCH
++        // $data = $this->cache->load($this->cacheId);
++        $designTheme = $this->design->getDesignTheme();
++        $cacheId = sprintf(
++            'ui_component_%s_%d_configuration_data_%s',
++            (string)$designTheme->getArea(),
++            (int)$designTheme->getId(),
++            $this->componentName
++        );
++        $data = $this->cache->load($cacheId);
++        // END PATCH
+         if (false === $data) {
+             /** @var Reader $reader */
+             $reader = $this->readerFactory->create(
+                 ['fileName' => sprintf(self::SEARCH_PATTERN, $this->componentName)]
+             );
+             $data = $reader->read();
+-            $this->cache->save($this->serializer->serialize($data), $this->cacheId);
++            // BEGIN PATCH
++            // $this->cache->save($this->serializer->serialize($data), $this->cacheId);
++            $this->cache->save($this->serializer->serialize($data), $cacheId);
++            // END PATCH
+         } else {
+             $data = $this->serializer->unserialize($data);
+         }
