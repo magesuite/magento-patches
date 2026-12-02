@@ -308,6 +308,11 @@
                     "description": "[A11y] Fix modal focusable elements",
                     "filename": "essential/magento/module-ui/a11y-modal-focusable-elements-fix.patch",
                     "version-constraint": ">=101.2.7"
+                },
+                {
+                    "description": "Scope the UI component configuration cache by design area and theme, so a storefront mui/index/render request cannot empty admin grid configuration or read it",
+                    "filename": "essential/magento/module-ui/area-scoped-ui-component-config-cache.patch",
+                    "version-constraint": ">=101.2.7 <101.2.10"
                 }
             ],
             "magento/module-persistent": [
