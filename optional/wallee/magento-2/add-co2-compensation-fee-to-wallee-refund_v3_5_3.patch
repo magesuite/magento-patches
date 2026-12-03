@@ -1,10 +1,10 @@
 diff --git a/Model/Webhook/Refund/SuccessfulCommand.php b/Model/Webhook/Refund/SuccessfulCommand.php
-index f412216..f956aad 100644
+index 707cf04..ec89b30 100644
 --- a/Model/Webhook/Refund/SuccessfulCommand.php
 +++ b/Model/Webhook/Refund/SuccessfulCommand.php
-@@ -233,6 +233,9 @@ class SuccessfulCommand extends WebhookCommand
+@@ -246,6 +246,9 @@ class SuccessfulCommand extends WebhookCommand
+         }
 
-         $creditmemoAmount = 0;
          $shippingAmount = 0;
 +        // BEGIN PATCH
 +        $co2CompensationFeeInclTax = 0.0;
@@ -12,13 +12,12 @@ index f412216..f956aad 100644
          foreach ($refund->lineItems ?? [] as $item) {
              switch ($item->type) {
                  case CoreLineItem::TYPE_PRODUCT:
-@@ -257,6 +260,13 @@ class SuccessfulCommand extends WebhookCommand
+@@ -280,6 +283,12 @@ class SuccessfulCommand extends WebhookCommand
                      }
                      break;
                  case CoreLineItem::TYPE_FEE:
 +                    // BEGIN PATCH
 +                    if ((strstr((string) $item->uniqueId, '__', true) ?: $item->uniqueId) === 'haarshop_co2_compensation_fee') {
-+                        $creditmemoAmount += (float) $item->amountIncludingTax;
 +                        $co2CompensationFeeInclTax += (float) $item->amountIncludingTax;
 +                    }
 +                    // END PATCH
@@ -26,30 +25,27 @@ index f412216..f956aad 100644
                  case CoreLineItem::TYPE_DISCOUNT:
                      break;
                  case CoreLineItem::TYPE_SHIPPING:
-@@ -291,11 +301,25 @@ class SuccessfulCommand extends WebhookCommand
-             $positiveAdjustment = $refund->amount - $roundedCreditmemoAmount;
+@@ -302,10 +311,22 @@ class SuccessfulCommand extends WebhookCommand
+             }
          }
 
 -        return [
 +        // BEGIN PATCH
 +        // return [
 +        //     'qtys' => $refundQuantities,
-+        //     'shipping_amount' => $shippingAmount,
-+        //     'adjustment_positive' => $positiveAdjustment,
-+        //     'adjustment_negative' => $negativeAdjustment
++        //     'shipping_amount' => $this->getBaseShippingAmount((float) $shippingAmount, $order)
 +        // ];
 +        $creditmemoData = [
              'qtys' => $refundQuantities,
-             'shipping_amount' => $shippingAmount,
-             'adjustment_positive' => $positiveAdjustment,
-             'adjustment_negative' => $negativeAdjustment
+             'shipping_amount' => $this->getBaseShippingAmount((float) $shippingAmount, $order)
          ];
 +
 +        if ($refund->lineItems !== null && !$refund->lineItems->isEmpty()) {
-+            $creditmemoData['co2_compensation_fee_incl_tax'] = (float) $this->helper->roundAmount($co2CompensationFeeInclTax, $order->getOrderCurrencyCode());
++            $creditmemoData['co2_compensation_fee_incl_tax'] = $this->toBaseAmount((float) $this->helper->roundAmount($co2CompensationFeeInclTax, (string) $order->getOrderCurrencyCode()), $order);
 +        }
 +
 +        return $creditmemoData;
 +        // END PATCH
      }
- }
+
+     /**
