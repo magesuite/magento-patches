@@ -1,0 +1,35 @@
+diff --git a/Model/ProcessNotification.php b/Model/ProcessNotification.php
+index 15b91bc..859c55a 100644
+--- a/Model/ProcessNotification.php
++++ b/Model/ProcessNotification.php
+@@ -415,6 +415,9 @@ class ProcessNotification
+         $formattedAmount = number_format(round($amount, 2), 2, '.', '');
+ 
+         $changeable = $shouldUpdateOrder;
++        // BEGIN PATCH
++        $orderAlreadyPaid = false;
++        // END PATCH
+ 
+         if ($changeable) {
+             if (in_array($order->getStatus(), $unchangeableStatuses)) {
+@@ -423,11 +426,19 @@ class ProcessNotification
+             foreach ($order->getAllStatusHistory() as $historyStatus) {
+                 if ($historyStatus->getStatus() == $statusSuccess && $order->getTotalDue() == 0) {
+                     $changeable = false;
++                    // BEGIN PATCH
++                    $orderAlreadyPaid = true;
++                    // END PATCH
+                 }
+             }
+         }
+ 
+-        if ($changeable && $orderPaymentState != $paymentStatus) {
++        // BEGIN PATCH
++        // if ($changeable && $orderPaymentState != $paymentStatus) {
++        if (($changeable || $paymentStatus == Payment::PAYMENT_STATUS_SUCCESS)
++            && $orderPaymentState != $paymentStatus && !$orderAlreadyPaid
++        ) {
++        // END PATCH
+             $orderComment =
+                 '[BM] Transaction ID: '.$remoteId
+                 .' | Amount: '.$formattedAmount.' '.$currency

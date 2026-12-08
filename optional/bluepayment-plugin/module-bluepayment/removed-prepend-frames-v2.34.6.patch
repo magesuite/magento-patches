@@ -1,0 +1,37 @@
+diff --git a/view/frontend/web/js/view/payment/bluepayment.js b/view/frontend/web/js/view/payment/bluepayment.js
+index 9e5b080..824ae15 100644
+--- a/view/frontend/web/js/view/payment/bluepayment.js
++++ b/view/frontend/web/js/view/payment/bluepayment.js
+@@ -16,16 +16,6 @@ define([
+         return method === bluepaymentType;
+     }
+ 
+-    // Prepend - only frame
+-    rendererList.push({
+-        type: bluepaymentType + '-prepend',
+-        component: 'Magento_Checkout/js/view/payment/default',
+-        config: {
+-            template: 'BlueMedia_BluePayment/payment/bluepayment-prepend',
+-        },
+-        typeComparatorCallback: comparator
+-    });
+-
+     let baseRendered = false;
+ 
+     if (bluepaymentConfig.separated) {
+@@ -90,15 +80,5 @@ define([
+         baseRendered = true;
+     }
+ 
+-    // Append - only frame
+-    rendererList.push({
+-        type: bluepaymentType + '-append',
+-        component: 'Magento_Checkout/js/view/payment/default',
+-        config: {
+-            template: 'BlueMedia_BluePayment/payment/bluepayment-append',
+-        },
+-        typeComparatorCallback: comparator
+-    });
+-
+     return Component.extend({});
+ });
