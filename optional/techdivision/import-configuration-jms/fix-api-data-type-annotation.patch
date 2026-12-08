@@ -1,0 +1,12 @@
+diff --git a/src/Configuration.php b/src/Configuration.php
+--- a/src/Configuration.php
++++ b/src/Configuration.php
+@@ -526,7 +526,7 @@
+      *
+      * @var array
+      * @SerializedName("api")
+-     * @Type("array<string, string>>")
++     * @Type("array<string, string>")
+      * @Accessor(setter="setApiData", getter="getApiData")
+      */
+     protected $apiData = array();

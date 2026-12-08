@@ -2660,6 +2660,13 @@
           "filename": "vendor/creativestyle/magento-patches/optional/extendware/module-deepltranslator/add-website-name-to-store-labels.patch",
           "version-constraint": ">=1.8.27"
         }
+      ],
+      "techdivision/import-configuration-jms": [
+        {
+          "description": "Fix @Type annotation of Configuration::$apiData rejected by jms/serializer >= 3.32.10",
+          "filename": "vendor/creativestyle/magento-patches/optional/techdivision/import-configuration-jms/fix-api-data-type-annotation.patch",
+          "version-constraint": "18.3.0"
+        }
       ]
 
 
