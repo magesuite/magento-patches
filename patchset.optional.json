@@ -102,12 +102,22 @@
             {
                 "description": "Process order status update correctly (KRA-420)",
                 "filename": "vendor/creativestyle/magento-patches/optional/bluepayment-plugin/module-bluepayment/process-status-update-correctly.patch",
-                "version-constraint": "*"
+                "version-constraint": "<2.24.0"
+            },
+            {
+                "description": "Process order status update correctly (KRA-420)",
+                "filename": "vendor/creativestyle/magento-patches/optional/bluepayment-plugin/module-bluepayment/process-status-update-correctly-v2.24.0.patch",
+                "version-constraint": ">=2.24.0"
             },
             {
                 "description": "Removes fake frame-type payment methods that shows meaningless data (KRA-682).",
                 "filename": "vendor/creativestyle/magento-patches/optional/bluepayment-plugin/module-bluepayment/removed-prepend-frames.patch",
-                "version-constraint": "*"
+                "version-constraint": "<2.34.6"
+            },
+            {
+                "description": "Removes fake frame-type payment methods that shows meaningless data (KRA-682).",
+                "filename": "vendor/creativestyle/magento-patches/optional/bluepayment-plugin/module-bluepayment/removed-prepend-frames-v2.34.6.patch",
+                "version-constraint": ">=2.34.6"
             }
         ],
         "consentmanager/cmp": [
