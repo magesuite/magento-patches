@@ -1925,6 +1925,11 @@
                 "description": "Avoid 301 redirect if post not available",
                 "filename": "vendor/creativestyle/magento-patches/optional/magefan/module-blog/avoid-301-redirect-if-post-not-available.patch",
                 "version-constraint": "*"
+            },
+            {
+                "description": "Fix: remove scope config plugin for mageworx seo",
+                "filename": "vendor/creativestyle/magento-patches/optional/magefan/module-blog/remove-scope-config-plugin-for-mageworx-seo-v2.patch",
+                "version-constraint": ">=2.17.2"
             }
         ],
         "magefan/module-mautic-integration": [
@@ -1971,9 +1976,9 @@
               "version-constraint": ">=11.24.6,<14.0.12"
             },
             {
-              "description": "Fix for Wyomind Data Feed Manager filtering by qty on MSI",
+              "description": "Fix for Wyomind Data Feed Manager filtering by qty on MSI (native in DFM 14.1.5+)",
               "filename": "vendor/creativestyle/magento-patches/optional/wyomind/datafeedmanager/wyomind-datafeedmanager-14-0-12-support-for-msi.patch",
-              "version-constraint": ">=14.0.12"
+              "version-constraint": ">=14.0.12,<14.1.5"
             },
             {
                 "description": "Patch for Wyomind Data Feed Manager to fix integration tests in Magento",
