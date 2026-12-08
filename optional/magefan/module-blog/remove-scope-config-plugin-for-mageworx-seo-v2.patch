@@ -1,0 +1,19 @@
+Removes the Magefan Blog plugin on Magento\Framework\App\Config\ScopeConfigInterface for magefan/module-blog 2.17.x (KRA-2195, MageWorx SEO).
+
+magefan/module-blog 2.17 added an <arguments> block for the plugin class right after the plugin declaration,
+so remove-scope-config-plugin-for-mageworx-seo.patch no longer applies.
+
+diff --git a/etc/frontend/di.xml b/etc/frontend/di.xml
+index 91ef97a..ab025bf 100644
+--- a/etc/frontend/di.xml
++++ b/etc/frontend/di.xml
+@@ -25,9 +25,6 @@
+         </arguments>
+     </type>
+ 
+-    <type name="Magento\Framework\App\Config\ScopeConfigInterface">
+-        <plugin name="magefan_blog_plugin_framework_app_config_scopeconfiginterface" type="\Magefan\Blog\Plugin\Magento\Framework\App\Config\ScopeConfigInterfacePlugin" sortOrder="10"/>
+-    </type>
+     <type name="Magefan\Blog\Plugin\Magento\Framework\App\Config\ScopeConfigInterfacePlugin">
+         <arguments>
+             <argument name="request" xsi:type="object">Magento\Framework\App\RequestInterface\Proxy</argument>

@@ -1925,6 +1925,11 @@
                 "description": "Avoid 301 redirect if post not available",
                 "filename": "vendor/creativestyle/magento-patches/optional/magefan/module-blog/avoid-301-redirect-if-post-not-available.patch",
                 "version-constraint": "*"
+            },
+            {
+                "description": "Fix: remove scope config plugin for mageworx seo",
+                "filename": "vendor/creativestyle/magento-patches/optional/magefan/module-blog/remove-scope-config-plugin-for-mageworx-seo-v2.patch",
+                "version-constraint": ">=2.17.2"
             }
         ],
         "magefan/module-mautic-integration": [
