@@ -1,0 +1,36 @@
+Adds a single-column index KLARNA_LOGS_INCREMENT_ID on klarna_logs.increment_id (KRA-2049) for klarna/module-logger 4.x.
+
+The only upstream index containing increment_id is the composite KLARNA_LOGS_ACTION_KLARNA_ID_INCREMENT_ID_URL,
+where increment_id is not the leading column, so it cannot serve filtering by increment_id alone.
+
+Module-logger 4.x added the KLARNA_LOGS_LOG_TYPE indexes, so add-increment-id-index.patch (3.x) no longer applies.
+
+diff --git a/etc/db_schema.xml b/etc/db_schema.xml
+index bb9a8c8..d06b694 100644
+--- a/etc/db_schema.xml
++++ b/etc/db_schema.xml
+@@ -43,5 +43,10 @@
+             <column name="log_type"/>
+             <column name="created_at"/>
+         </index>
++        <!-- PATCH START -->
++        <index referenceId="KLARNA_LOGS_INCREMENT_ID" indexType="btree">
++            <column name="increment_id"/>
++        </index>
++        <!-- PATCH END -->
+     </table>
+ </schema>
+diff --git a/etc/db_schema_whitelist.json b/etc/db_schema_whitelist.json
+index 9c7848f..024b81a 100644
+--- a/etc/db_schema_whitelist.json
++++ b/etc/db_schema_whitelist.json
+@@ -18,7 +18,8 @@
+         "index": {
+             "KLARNA_LOGS_KLARNA_ID": true,
+             "KLARNA_LOGS_ACTION_KLARNA_ID_INCREMENT_ID_URL": true,
+-            "KLARNA_LOGS_LOG_TYPE": true
++            "KLARNA_LOGS_LOG_TYPE": true,
++            "KLARNA_LOGS_INCREMENT_ID": true
+         },
+         "constraint": {
+             "PRIMARY": true
