@@ -1,0 +1,45 @@
+Skips Stripe Tax invoice and credit memo observers for documents without a store.
+
+Symptom: saving an invoice or credit memo whose store_id is empty or 0 (e.g. Magento's
+Magento/Sales/_files/invoice_list.php integration fixture, imports, scripts) throws
+"Could not find a store with id '0'", even when Stripe Tax is disabled.
+
+Root cause: AddTransactionIdToInvoice (sales_order_invoice_save_before) and
+CreateTransactionReversal (sales_order_creditmemo_save_after) call
+reInitStripeFromStoreId() with the document's store id before checking whether
+Stripe Tax is enabled. The admin store (0) is not an active store, so the lookup throws.
+Fix: return early when the document has no store id. Documents created from an order
+always carry the order's store id, so Stripe Tax behaviour for them is unchanged.
+
+diff --git a/Observer/AddTransactionIdToInvoice.php b/Observer/AddTransactionIdToInvoice.php
+index d890835..9883439 100644
+--- a/Observer/AddTransactionIdToInvoice.php
++++ b/Observer/AddTransactionIdToInvoice.php
+@@ -28,6 +28,11 @@ class AddTransactionIdToInvoice implements ObserverInterface
+     public function execute(Observer $observer)
+     {
+         $invoice = $observer->getEvent()->getInvoice();
++        // BEGIN PATCH
++        if (!$invoice->getStoreId()) {
++            return;
++        }
++        // END PATCH
+         $this->stripeTransaction->getStripeApi()->reInitStripeFromStoreId($invoice->getStoreId());
+ 
+         if ($this->stripeTransaction->isEnabled()) {
+diff --git a/Observer/CreateTransactionReversal.php b/Observer/CreateTransactionReversal.php
+index 1af202b..0de3158 100644
+--- a/Observer/CreateTransactionReversal.php
++++ b/Observer/CreateTransactionReversal.php
+@@ -45,6 +45,11 @@ class CreateTransactionReversal implements ObserverInterface
+     public function execute(Observer $observer)
+     {
+         $creditMemo = $observer->getEvent()->getCreditmemo();
++        // BEGIN PATCH
++        if (!$creditMemo->getStoreId()) {
++            return;
++        }
++        // END PATCH
+         $this->stripeTransactionReversal->getStripeApi()->reInitStripeFromStoreId($creditMemo->getStoreId());
+ 
+         // Only create the reversal if the credit memo has other components apart from adjustments
