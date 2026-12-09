@@ -508,7 +508,7 @@
                 {
                     "description": "Optimize load label frontend settings",
                     "filename": "essential/amasty/label/optimize-load-label-frontend-setting.patch",
-                    "version-constraint": ">=2.5.2"
+                    "version-constraint": ">=2.5.2,<2.9.1"
                 }
             ],
             "amasty/promo": [
