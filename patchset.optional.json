@@ -871,6 +871,11 @@
                 "description": "Add extra field image_2x to join (zumstein only)",
                 "filename": "vendor/creativestyle/magento-patches/optional/amasty/label/add-image2x-field-to-join-zumstein-only.patch",
                 "version-constraint": ">=2.3.8"
+            },
+            {
+                "description": "Fix label save percent floor float rounding",
+                "filename": "vendor/creativestyle/magento-patches/optional/amasty/label/fix-label-save-percent-floor-float-rounding.patch",
+                "version-constraint": ">=2.9.0"
             }
         ],
         "amasty/promo": [
