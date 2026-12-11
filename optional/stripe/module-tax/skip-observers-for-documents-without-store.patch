@@ -8,30 +8,48 @@ Root cause: AddTransactionIdToInvoice (sales_order_invoice_save_before) and
 CreateTransactionReversal (sales_order_creditmemo_save_after) call
 reInitStripeFromStoreId() with the document's store id before checking whether
 Stripe Tax is enabled. The admin store (0) is not an active store, so the lookup throws.
-Fix: return early when the document has no store id.
+Fix: return early when the document has no store id and there is nothing to send to Stripe Tax.
 
-Gotcha: deleting a store view sets sales_order.store_id to NULL, so credit memos of such
-orders have no store id either. Skipping them silently would leave a Stripe Tax
-transaction unreversed. A storeless credit memo is therefore skipped only when it is
-adjustments only or no invoice of the order has a Stripe Tax transaction; otherwise
-saving it fails with an explicit error, as it did before (with a generic one).
+Gotcha: deleting a store view sets sales_order.store_id to NULL, and imports or scripts may
+save storeless documents carrying Stripe Tax data. Skipping those silently would leave the
+tax unrecorded or unreversed in Stripe. A storeless invoice is therefore skipped only when it
+has no Stripe Tax calculation waiting for a transaction, and a storeless credit memo only when
+it is adjustments only or no invoice of the order has a Stripe Tax transaction. Otherwise
+saving fails with an explicit error, as it did before (with a generic one).
 
 diff --git a/Observer/AddTransactionIdToInvoice.php b/Observer/AddTransactionIdToInvoice.php
-index d890835..9883439 100644
+index d890835..cb0f991 100644
 --- a/Observer/AddTransactionIdToInvoice.php
 +++ b/Observer/AddTransactionIdToInvoice.php
-@@ -28,6 +28,11 @@ class AddTransactionIdToInvoice implements ObserverInterface
+@@ -28,6 +28,12 @@ class AddTransactionIdToInvoice implements ObserverInterface
      public function execute(Observer $observer)
      {
          $invoice = $observer->getEvent()->getInvoice();
 +        // BEGIN PATCH
 +        if (!$invoice->getStoreId()) {
++            $this->validateStorelessInvoice($invoice);
 +            return;
 +        }
 +        // END PATCH
          $this->stripeTransaction->getStripeApi()->reInitStripeFromStoreId($invoice->getStoreId());
  
          if ($this->stripeTransaction->isEnabled()) {
+@@ -53,4 +59,15 @@ class AddTransactionIdToInvoice implements ObserverInterface
+             }
+         }
+     }
++    // BEGIN PATCH
++
++    protected function validateStorelessInvoice($invoice): void
++    {
++        if (!$invoice->getStripeTaxCalculationId() || $invoice->getStripeTaxTransactionId()) {
++            return;
++        }
++
++        throw new \Magento\Framework\Exception\LocalizedException(__('The Stripe Tax transaction of this invoice cannot be created because the invoice is not assigned to a store.'));
++    }
++    // END PATCH
+ }
 diff --git a/Observer/CreateTransactionReversal.php b/Observer/CreateTransactionReversal.php
 index 1af202b..844ea36 100644
 --- a/Observer/CreateTransactionReversal.php
