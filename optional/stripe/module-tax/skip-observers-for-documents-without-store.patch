@@ -8,8 +8,13 @@ Root cause: AddTransactionIdToInvoice (sales_order_invoice_save_before) and
 CreateTransactionReversal (sales_order_creditmemo_save_after) call
 reInitStripeFromStoreId() with the document's store id before checking whether
 Stripe Tax is enabled. The admin store (0) is not an active store, so the lookup throws.
-Fix: return early when the document has no store id. Documents created from an order
-always carry the order's store id, so Stripe Tax behaviour for them is unchanged.
+Fix: return early when the document has no store id.
+
+Gotcha: deleting a store view sets sales_order.store_id to NULL, so credit memos of such
+orders have no store id either. Skipping them silently would leave a Stripe Tax
+transaction unreversed. A storeless credit memo is therefore skipped only when it is
+adjustments only or no invoice of the order has a Stripe Tax transaction; otherwise
+saving it fails with an explicit error, as it did before (with a generic one).
 
 diff --git a/Observer/AddTransactionIdToInvoice.php b/Observer/AddTransactionIdToInvoice.php
 index d890835..9883439 100644
@@ -28,18 +33,50 @@ index d890835..9883439 100644
  
          if ($this->stripeTransaction->isEnabled()) {
 diff --git a/Observer/CreateTransactionReversal.php b/Observer/CreateTransactionReversal.php
-index 1af202b..0de3158 100644
+index 1af202b..844ea36 100644
 --- a/Observer/CreateTransactionReversal.php
 +++ b/Observer/CreateTransactionReversal.php
-@@ -45,6 +45,11 @@ class CreateTransactionReversal implements ObserverInterface
+@@ -45,6 +45,12 @@ class CreateTransactionReversal implements ObserverInterface
      public function execute(Observer $observer)
      {
          $creditMemo = $observer->getEvent()->getCreditmemo();
 +        // BEGIN PATCH
 +        if (!$creditMemo->getStoreId()) {
++            $this->validateStorelessCreditMemo($creditMemo);
 +            return;
 +        }
 +        // END PATCH
          $this->stripeTransactionReversal->getStripeApi()->reInitStripeFromStoreId($creditMemo->getStoreId());
  
          // Only create the reversal if the credit memo has other components apart from adjustments
+@@ -178,4 +184,30 @@ class CreateTransactionReversal implements ObserverInterface
+             $creditMemo->getOrder()->addCommentToStatusHistory(__('Tax reversal attempted on transaction %1 and was successful on Stripe side.', $transaction->getStripeTransactionId()));
+         }
+     }
++    // BEGIN PATCH
++
++    protected function validateStorelessCreditMemo($creditMemo): void
++    {
++        if ($this->creditmemoHelper->isAdjustmentsOnly($creditMemo) || !$this->hasStripeTaxTransaction($creditMemo)) {
++            return;
++        }
++
++        throw new \Magento\Framework\Exception\LocalizedException(__('The Stripe Tax transaction of this order cannot be reversed because the order is not assigned to a store.'));
++    }
++
++    protected function hasStripeTaxTransaction($creditMemo): bool
++    {
++        if ($creditMemo->getInvoice() && $creditMemo->getInvoice()->getStripeTaxTransactionId()) {
++            return true;
++        }
++
++        foreach ($creditMemo->getOrder()->getInvoiceCollection() as $invoice) {
++            if ($invoice->getStripeTaxTransactionId()) {
++                return true;
++            }
++        }
++
++        return false;
++    }
++    // END PATCH
+ }
