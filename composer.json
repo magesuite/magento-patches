@@ -2368,7 +2368,12 @@
                 {
                     "description": "Disables checking products in cart when subscriptions are disabled to avoid unnecessary products loading",
                     "filename": "essential/stripe/module-payments/skip-products-check-on-subscriptions-disabled.patch",
-                    "version-constraint": ">=4.4.9"
+                    "version-constraint": ">=4.4.9,<4.8.3"
+                },
+                {
+                    "description": "Disables checking products in cart when subscriptions are disabled to avoid unnecessary products loading - variant for 4.8.3+, after SubscriptionProduct gained a StartDateFactory constructor argument",
+                    "filename": "essential/stripe/module-payments/skip-products-check-on-subscriptions-disabled-4.8.3.patch",
+                    "version-constraint": ">=4.8.3"
                 }
             ],
             "bluepayment-plugin/module-bluepayment": [
