@@ -1567,6 +1567,11 @@
                 "description": "Add index to entity_id column for temp index price table",
                 "filename": "vendor/creativestyle/magento-patches/optional/magento/module-catalog/m248-add-entity-id-index-to-price-tmp-table.patch",
                 "version-constraint": "*"
+            },
+            {
+                "description": "Skip images removed in the admin form when scheduling resize after product save",
+                "filename": "vendor/creativestyle/magento-patches/optional/magento/module-catalog/RK-2556-skip-removed-images-in-resize-after-product-save.patch",
+                "version-constraint": ">=104.0.8-p5 <=104.0.9"
             }
         ],
         "magento/module-catalog-url-rewrite": [

@@ -1,0 +1,27 @@
+Fixes "Cannot resize image ... .jpg.tmp - original image not found" errors logged by the
+media.storage.catalog.image.resize queue consumer after a product is saved in the admin.
+
+Root cause: when an image is uploaded in the admin product form and then removed before saving,
+the form still sends it in media_gallery with removed=1 and the temporary file name (*.jpg.tmp).
+The gallery CreateHandler only queues such entries for deletion and leaves their file name untouched,
+but ImageResizeAfterProductSave builds the list of new images from all media_gallery entries,
+including removed ones, and schedules a resize for files that never reached catalog/product.
+Fix: ignore entries flagged as removed when collecting new gallery files of an existing product,
+the same way Product::getMediaGalleryImages() already does for new products.
+
+diff --git a/Observer/ImageResizeAfterProductSave.php b/Observer/ImageResizeAfterProductSave.php
+index bb69918..fe5519d 100644
+--- a/Observer/ImageResizeAfterProductSave.php
++++ b/Observer/ImageResizeAfterProductSave.php
+@@ -94,7 +94,10 @@ class ImageResizeAfterProductSave implements ObserverInterface
+         } else {
+             $new = $product->getData('media_gallery');
+             $original = $product->getOrigData('media_gallery');
+-            $mediaGallery = !empty($new['images']) ? array_column($new['images'], 'file') : [];
++            // BEGIN PATCH
++            // $mediaGallery = !empty($new['images']) ? array_column($new['images'], 'file') : [];
++            $mediaGallery = !empty($new['images']) ? array_column(array_filter($new['images'], fn ($image) => empty($image['removed'])), 'file') : [];
++            // END PATCH
+             $mediaOriginalGallery = !empty($original['images']) ? array_column($original['images'], 'file') : [];
+ 
+             foreach (array_diff($mediaGallery, $mediaOriginalGallery) as $image) {
