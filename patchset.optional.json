@@ -1061,6 +1061,11 @@
                 "description": "Block the CSRF-exempt Payflow transparent redirect response endpoint while Payflow Pro is disabled, stopping payment failed email flooding and CVE-2022-24086 style payload delivery",
                 "filename": "vendor/creativestyle/magento-patches/optional/magento/module-paypal/block-payflow-transparent-response-when-payflowpro-is-disabled.patch",
                 "version-constraint": ">=101.0.8"
+            },
+            {
+                "description": "Do not log CRITICAL when PayPal Express review is revisited after the order was placed or cancel is requested twice (RK-2555)",
+                "filename": "vendor/creativestyle/magento-patches/optional/magento/module-paypal/silence-express-review-and-cancel-after-finished-checkout.patch",
+                "version-constraint": ">=101.0.8"
             }
         ],
         "magento/module-newsletter": [

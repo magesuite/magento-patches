@@ -1,0 +1,54 @@
+Stops PayPal Express "We can't initialize Express Checkout." and "PayPal Express
+Checkout Token does not exist." from being logged as CRITICAL when the customer
+only revisits a finished or cancelled checkout.
+
+Root cause 1: after a successful PlaceOrder the quote is converted (inactive) and
+the session no longer holds an active quote. When the customer goes back or
+reloads /paypal/express/review (on Rieker prod ~73% of these errors came seconds
+after a successful DoExpressCheckoutPayment), _initCheckout() throws a
+LocalizedException and Message\Manager::addExceptionMessage() logs it as
+CRITICAL. Crawlers hitting the review URL without a cart do the same.
+Fix: Review redirects to the cart with the same error message, without throwing,
+when the quote is inactive or empty. An active quote with has_error (e.g. an item
+went out of stock) still goes through _initCheckout() and is logged as before.
+
+Root cause 2: a second request to /paypal/express/cancel (double click, the same
+token arriving on two nodes in the same second) finds the token already removed
+by the first one; _initToken(false) throws and the exception is logged as CRITICAL.
+Fix: Cancel redirects to the cart when the session holds no token, since the
+checkout has already been cancelled.
+
+diff --git a/Controller/Express/AbstractExpress/Cancel.php b/Controller/Express/AbstractExpress/Cancel.php
+index 375a263..de8e169 100644
+--- a/Controller/Express/AbstractExpress/Cancel.php
++++ b/Controller/Express/AbstractExpress/Cancel.php
+@@ -18,6 +18,11 @@ class Cancel extends \Magento\Paypal\Controller\Express\AbstractExpress
+     public function execute()
+     {
+         try {
++            // BEGIN PATCH
++            if (!$this->_getSession()->getExpressCheckoutToken()) {
++                return $this->resultFactory->create(ResultFactory::TYPE_REDIRECT)->setPath('checkout/cart');
++            }
++            // END PATCH
+             $this->_initToken(false);
+             // TODO verify if this logic of order cancellation is deprecated
+             // if there is an order - cancel it
+diff --git a/Controller/Express/AbstractExpress/Review.php b/Controller/Express/AbstractExpress/Review.php
+index c1cb609..e0ffad8 100644
+--- a/Controller/Express/AbstractExpress/Review.php
++++ b/Controller/Express/AbstractExpress/Review.php
+@@ -18,6 +18,13 @@ class Review extends \Magento\Paypal\Controller\Express\AbstractExpress
+     public function execute()
+     {
+         try {
++            // BEGIN PATCH
++            $quote = $this->_getQuote();
++            if (!$quote->getIsActive() || !$quote->hasItems()) {
++                $this->messageManager->addErrorMessage(__('We can\'t initialize Express Checkout.'));
++                return $this->resultFactory->create(ResultFactory::TYPE_REDIRECT)->setPath('checkout/cart');
++            }
++            // END PATCH
+             $this->_initCheckout();
+             $this->_checkout->prepareOrderReview($this->_initToken());
+             $this->_view->loadLayout();
