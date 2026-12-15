@@ -273,6 +273,11 @@
                 "description": "Fix category position sorting",
                 "filename": "vendor/creativestyle/magento-patches/optional/smile/elasticsuite/fix-category-position-sorting.patch",
                 "version-constraint": ">=2.11.14"
+            },
+            {
+                "description": "Use relevance (ASC) instead of category position sorting on search results; always sort relevance ASC (ZJ-695)",
+                "filename": "vendor/creativestyle/magento-patches/optional/smile/elasticsuite/use-relevance-instead-of-position-sorting-in-search.patch",
+                "version-constraint": ">=2.11.21"
             }
         ],
         "smile/module-elasticsuite-configurable-product": [

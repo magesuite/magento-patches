@@ -1,0 +1,19 @@
+diff --git a/src/module-elasticsuite-catalog/Model/ResourceModel/Product/Fulltext/Collection.php b/src/module-elasticsuite-catalog/Model/ResourceModel/Product/Fulltext/Collection.php
+index bde5d95..87d142f 100644
+--- a/src/module-elasticsuite-catalog/Model/ResourceModel/Product/Fulltext/Collection.php
++++ b/src/module-elasticsuite-catalog/Model/ResourceModel/Product/Fulltext/Collection.php
+@@ -745,6 +745,14 @@ class Collection extends \Magento\Catalog\Model\ResourceModel\Product\Collection
+         $useProductLimitation = isset($this->_productLimitationFilters['sortParams']);
+ 
+         foreach ($this->_orders as $attribute => $direction) {
++            // BEGIN PATCH
++            if ($attribute === 'position' && is_string($this->query) && $this->query !== '') {
++                $attribute = \Smile\ElasticsuiteCore\Search\Request\SortOrderInterface::DEFAULT_SORT_NAME;
++            }
++            if ($attribute === \Smile\ElasticsuiteCore\Search\Request\SortOrderInterface::DEFAULT_SORT_NAME) {
++                $direction = \Smile\ElasticsuiteCore\Search\Request\SortOrderInterface::SORT_ASC;
++            }
++            // END PATCH
+             $sortParams = ['direction' => $direction];
+             $sortField  = $this->mapFieldName($attribute);
+ 
