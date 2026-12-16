@@ -152,7 +152,7 @@
             {
                 "description": "Skip the checkout placeholder tests that rely on core customer addresses, as Einhell keeps addresses on the company (EH-1194)",
                 "filename": "vendor/creativestyle/magento-patches/optional/creativestyle/magesuite-theme-helpers/skip-core-customer-address-tests.patch",
-                "version-constraint": "*"
+                "version-constraint": ">=1.13.0"
             }
         ],
         "creativestyle/magesuite-performance-product": [
