@@ -4,16 +4,19 @@ declare(strict_types=1);
 
 class Repo
 {
-    protected const REPO_USERNAME = 'f52fd8699d9ce4d436289cdad01b256a';
-    protected const REPO_PASSWORD = 'f8f11de4a4c6b95223b2566789586f9b';
+    protected const REPO_HOST = 'repo.magento.com';
     protected const REPO_URL = 'https://repo.magento.com/';
     protected const REPO_PACKAGES_FILENAME = 'packages.json';
+    protected const CONNECT_TIMEOUT_SECONDS = 10;
+    protected const TIMEOUT_SECONDS = 60;
 
+    protected string $credentials = '';
     protected string $providersUrl = '';
     protected array $modules = [];
 
     public function __construct()
     {
+        $this->credentials = $this->getCredentials();
         $this->modules = $this->getPackageVersionProviders();
     }
 
@@ -91,21 +94,122 @@ class Repo
 
     protected function getJsonDataFromRepo(string $path, bool $gzipped = false): array
     {
-        $ch = curl_init();
-        curl_setopt_array($ch, [
-            CURLOPT_URL => self::REPO_URL . $path,
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_USERPWD => self::REPO_USERNAME . ':' . self::REPO_PASSWORD,
-            CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
-        ]);
-
-        $output = curl_exec($ch);
+        $output = $this->requestRepo($path);
 
         if ($gzipped) {
             $output = gzdecode($output);
         }
 
-        return json_decode($output, associative: true);
+        $data = $output === false ? null : json_decode($output, associative: true);
+
+        if (!is_array($data)) {
+            throw new \RuntimeException(sprintf('%s%s returned a response that is not valid JSON.', self::REPO_URL, $path));
+        }
+
+        return $data;
+    }
+
+    protected function requestRepo(string $path): string
+    {
+        $ch = curl_init();
+        curl_setopt_array($ch, [
+            CURLOPT_URL => sprintf('%s%s', self::REPO_URL, $path),
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_USERPWD => $this->credentials,
+            CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
+            CURLOPT_CONNECTTIMEOUT => self::CONNECT_TIMEOUT_SECONDS,
+            CURLOPT_TIMEOUT => self::TIMEOUT_SECONDS,
+        ]);
+
+        $output = curl_exec($ch);
+        $statusCode = curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+        $error = curl_error($ch);
+
+        if ($output === false) {
+            throw new \RuntimeException(sprintf('Request to %s%s failed: %s', self::REPO_URL, $path, $error));
+        }
+
+        if (in_array($statusCode, [401, 403], true)) {
+            throw new \RuntimeException(sprintf('%s rejected the credentials (HTTP %d). Check your Magento Marketplace access keys.', self::REPO_HOST, $statusCode));
+        }
+
+        if ($statusCode !== 200) {
+            throw new \RuntimeException(sprintf('Request to %s%s returned HTTP %d.', self::REPO_URL, $path, $statusCode));
+        }
+
+        return $output;
+    }
+
+    protected function getCredentials(): string
+    {
+        $username = (string)getenv('MAGENTO_REPO_USERNAME');
+        $password = (string)getenv('MAGENTO_REPO_PASSWORD');
+
+        if ($username !== '' && $password !== '') {
+            return sprintf('%s:%s', $username, $password);
+        }
+
+        $credentials = $this->getCredentialsFromComposerAuth();
+
+        if ($credentials !== null) {
+            return $credentials;
+        }
+
+        throw new \RuntimeException(sprintf(
+            'No credentials for %s found. Set MAGENTO_REPO_USERNAME and MAGENTO_REPO_PASSWORD, or add http-basic credentials for %s to Composer\'s auth.json.',
+            self::REPO_HOST,
+            self::REPO_HOST
+        ));
+    }
+
+    protected function getCredentialsFromComposerAuth(): ?string
+    {
+        foreach ($this->getComposerAuthContents() as $authContent) {
+            $auth = json_decode($authContent, associative: true);
+            $httpBasic = is_array($auth) ? $auth['http-basic'][self::REPO_HOST] ?? null : null;
+
+            if (isset($httpBasic['username'], $httpBasic['password'])) {
+                return sprintf('%s:%s', $httpBasic['username'], $httpBasic['password']);
+            }
+        }
+
+        return null;
+    }
+
+    protected function getComposerAuthContents(): array
+    {
+        $authContents = [];
+        $composerAuth = (string)getenv('COMPOSER_AUTH');
+
+        if ($composerAuth !== '') {
+            $authContents[] = $composerAuth;
+        }
+
+        foreach ($this->getComposerAuthFilePaths() as $authFilePath) {
+            if (is_readable($authFilePath)) {
+                $authContents[] = (string)file_get_contents($authFilePath);
+            }
+        }
+
+        return $authContents;
+    }
+
+    protected function getComposerAuthFilePaths(): array
+    {
+        $authFilePaths = [sprintf('%s/auth.json', getcwd())];
+        $composerHome = (string)getenv('COMPOSER_HOME');
+        $home = (string)getenv('HOME');
+
+        if ($composerHome !== '') {
+            $authFilePaths[] = sprintf('%s/auth.json', $composerHome);
+        }
+
+        if ($home !== '') {
+            $authFilePaths[] = sprintf('%s/.composer/auth.json', $home);
+            $authFilePaths[] = sprintf('%s/.config/composer/auth.json', $home);
+        }
+
+        return $authFilePaths;
     }
 }
 
@@ -129,8 +233,13 @@ if ($requestedMagentoVersion === null && $packageName === null) {
     ');
 }
 
-$repo = new Repo();
-$result = $repo->getRequiredPackagesVersions($requestedMagentoVersion, $packageName);
+try {
+    $repo = new Repo();
+    $result = $repo->getRequiredPackagesVersions($requestedMagentoVersion, $packageName);
+} catch (\RuntimeException $exception) {
+    fwrite(STDERR, sprintf("%s\n", $exception->getMessage()));
+    exit(1);
+}
 
 foreach ($result as $magentoVersion => $packages) {
     echo "--- magento/product-community-edition [$magentoVersion] ---\n";
