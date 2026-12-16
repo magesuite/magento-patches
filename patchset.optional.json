@@ -148,6 +148,13 @@
                 "version-constraint": "*"
             }
         ],
+        "creativestyle/magesuite-theme-helpers": [
+            {
+                "description": "Skip the checkout placeholder tests that rely on core customer addresses, as Einhell keeps addresses on the company (EH-1194)",
+                "filename": "vendor/creativestyle/magento-patches/optional/creativestyle/magesuite-theme-helpers/skip-core-customer-address-tests.patch",
+                "version-constraint": "*"
+            }
+        ],
         "creativestyle/magesuite-performance-product": [
             {
                 "description": "Set position 0 in main swatch image (FR-275)",
