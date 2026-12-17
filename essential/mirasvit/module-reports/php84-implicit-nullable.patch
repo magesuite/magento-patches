@@ -1,0 +1,45 @@
+diff --git a/Model/ResourceModel/Postcode/Grid/Collection.php b/Model/ResourceModel/Postcode/Grid/Collection.php
+--- a/Model/ResourceModel/Postcode/Grid/Collection.php
++++ b/Model/ResourceModel/Postcode/Grid/Collection.php
+@@ -86,7 +86,7 @@ class Collection extends PostcodeCollection implements SearchResultInterface
+      * @return $this
+      * @SuppressWarnings(PHPMD.UnusedFormalParameter)
+      */
+-    public function setSearchCriteria(SearchCriteriaInterface $searchCriteria = null)
++    public function setSearchCriteria(?SearchCriteriaInterface $searchCriteria = null)
+     {
+         return $this;
+     }
+@@ -117,7 +117,7 @@ class Collection extends PostcodeCollection implements SearchResultInterface
+      * {@inheritdoc}
+      * @SuppressWarnings(PHPMD.UnusedFormalParameter)
+      */
+-    public function setItems(array $items = null)
++    public function setItems(?array $items = null)
+     {
+         return $this;
+     }
+diff --git a/Reports/Cart/Overview.php b/Reports/Cart/Overview.php
+--- a/Reports/Cart/Overview.php
++++ b/Reports/Cart/Overview.php
+@@ -102,7 +102,7 @@ class Overview extends AbstractReport
+     /**
+      * {@inheritdoc}
+      */
+-    public function getActions(ResponseItem $item, RequestInterface $request = null)
++    public function getActions(ResponseItem $item, ?RequestInterface $request = null)
+     {
+         return false;
+ 
+diff --git a/Reports/Catalog/Product.php b/Reports/Catalog/Product.php
+--- a/Reports/Catalog/Product.php
++++ b/Reports/Catalog/Product.php
+@@ -90,7 +90,7 @@ class Product extends AbstractReport
+     /**
+      * {@inheritdoc}
+      */
+-    public function getActions(ResponseItem $item, RequestInterface $request = null)
++    public function getActions(ResponseItem $item, ?RequestInterface $request = null)
+     {
+         $sku = $item->getData('catalog_product_entity|sku');
+         $id  = $item->getData('catalog_product_entity|entity_id');

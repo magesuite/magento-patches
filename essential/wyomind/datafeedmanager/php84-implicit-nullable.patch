@@ -1,0 +1,14 @@
+diff --git a/Model/Feeds.php b/Model/Feeds.php
+--- a/Model/Feeds.php
++++ b/Model/Feeds.php
+@@ -433,8 +433,8 @@ class Feeds extends \Magento\Framework\Model\AbstractModel
+         \Wyomind\DataFeedManager\Model\ResourceModel\RelationShipFactory $relationShipResourceModelFactory,
+         /** @delegation off */
+         \Wyomind\DataFeedManager\Model\ResourceModel\InventoryStockFactory $inventoryStockResourceModelFactory,
+-        \Magento\Framework\Model\ResourceModel\AbstractResource $resource = null,
+-        \Magento\Framework\Data\Collection\AbstractDb $resourceCollection = null,
++        ?\Magento\Framework\Model\ResourceModel\AbstractResource $resource = null,
++        ?\Magento\Framework\Data\Collection\AbstractDb $resourceCollection = null,
+         array $data = []
+     )
+     {

@@ -1,0 +1,24 @@
+diff --git a/Console/Command/CronCommand.php b/Console/Command/CronCommand.php
+--- a/Console/Command/CronCommand.php
++++ b/Console/Command/CronCommand.php
+@@ -59,7 +59,7 @@ class CronCommand extends Command
+     /**
+      * {@inheritdoc}
+      */
+-    protected function execute(InputInterface $input, OutputInterface $output)
++    protected function execute(InputInterface $input, OutputInterface $output): int
+     {
+         $this->state->setAreaCode('frontend');
+ 
+diff --git a/Console/Command/GeoImportCommand.php b/Console/Command/GeoImportCommand.php
+--- a/Console/Command/GeoImportCommand.php
++++ b/Console/Command/GeoImportCommand.php
+@@ -34,7 +34,7 @@ class GeoImportCommand extends AbstractCommand
+      * @SuppressWarnings(PHPMD.CyclomaticComplexity)
+      *  @SuppressWarnings(PHPMD.NPathComplexity)
+      */
+-    protected function execute(InputInterface $input, OutputInterface $output)
++    protected function execute(InputInterface $input, OutputInterface $output): int
+     {
+         $this->appState->setAreaCode('frontend');
+ 
