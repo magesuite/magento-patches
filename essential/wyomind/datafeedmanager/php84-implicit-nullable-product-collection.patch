@@ -1,0 +1,12 @@
+diff --git a/Model/ResourceModel/Product/Collection.php b/Model/ResourceModel/Product/Collection.php
+--- a/Model/ResourceModel/Product/Collection.php
++++ b/Model/ResourceModel/Product/Collection.php
+@@ -43,7 +43,7 @@ class Collection extends \Magento\Catalog\Model\ResourceModel\Product\Collection
+         \Magento\Framework\Stdlib\DateTime $dateTime,
+         \Magento\Customer\Api\GroupManagementInterface $groupManagement,
+         /** @delegation off */
+-        \Magento\Framework\DB\Adapter\AdapterInterface $connection = null
++        ?\Magento\Framework\DB\Adapter\AdapterInterface $connection = null
+     )
+     {
+         $wyomind->constructor($this, $wyomind, __CLASS__);

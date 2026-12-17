@@ -13,13 +13,11 @@ index 759e0e7..ab2d1fa 100644
      public function __construct(
          \Wyomind\DataFeedManager\Helper\Delegate $wyomind,
          \Magento\Framework\Data\Collection\EntityFactory $entityFactory,
-@@ -42,11 +46,13 @@ class Collection extends \Magento\Catalog\Model\ResourceModel\Product\Collection
-         \Magento\Customer\Model\Session $customerSession,
-         \Magento\Framework\Stdlib\DateTime $dateTime,
+@@ -44,2 +48,3 @@ class Collection extends \Magento\Catalog\Model\ResourceModel\Product\Collection
          \Magento\Customer\Api\GroupManagementInterface $groupManagement,
 +        \Magento\InventorySales\Model\ResourceModel\GetAssignedStockIdForWebsite $getAssignedStockIdForWebsite,
          /** @delegation off */
-         \Magento\Framework\DB\Adapter\AdapterInterface $connection = null
+@@ -47,6 +52,7 @@ class Collection extends \Magento\Catalog\Model\ResourceModel\Product\Collection
      )
      {
          $wyomind->constructor($this, $wyomind, __CLASS__);
