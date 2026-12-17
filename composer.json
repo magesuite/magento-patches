@@ -347,6 +347,11 @@
                     "description": "Fix issue with null as array key",
                     "filename": "essential/magento/module-theme/m249-fix-null-as-array-key.patch",
                     "version-constraint": ">=101.1.9"
+                },
+                {
+                    "description": "Keep session messages in the session when the request runs with a read-only session, so they are not shown twice",
+                    "filename": "essential/magento/module-theme/fix-krg-3473-keep-messages-in-read-only-session.patch",
+                    "version-constraint": ">=101.1.8"
                 }
             ],
             "magento/module-page-cache": [

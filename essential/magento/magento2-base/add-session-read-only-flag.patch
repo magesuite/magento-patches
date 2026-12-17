@@ -1,12 +1,27 @@
+Opens the Redis session read-only (no lock, no write) for requests that only read the session, so
+they do not wait for the session lock. KRG-3420
+
+Only these paths run read-only: the offcanvas navigation (/navigation/mobile/index), the ElasticSuite
+filter values (/catalog/navigation_filter/ajax) and the cart REST endpoints estimate-shipping-methods,
+estimate-shipping-methods-by-address-id and totals-information. Only the path is matched, so a store
+code, URL key or query string that contains one of these words keeps a normal session. A read-only
+session cannot save anything, so such a request would lose its session writes and new messages. KRG-3473
+
+Works together with essential/magento/framework/add-session-readonly-flag.patch, which passes the flag
+to the Redis session handler.
+
 diff --git a/pub/index.php b/pub/index.php
-index 6ff357b..114f89b 100644
+index ce636ea..41f03cf 100644
 --- a/pub/index.php
 +++ b/pub/index.php
-@@ -84,6 +84,9 @@ class OOMDebugger
+@@ -84,6 +84,12 @@ class OOMDebugger
  $debugger = new OOMDebugger(getcwd().'/../var/report');
  
  use Magento\Framework\App\Bootstrap;
-+if (preg_match('/(navigation|estimate-shipping-methods|totals-information)/', $_SERVER['REQUEST_URI']??'')) {
++if (preg_match(
++    '#/navigation/mobile/index(/|$)|/catalog/navigation_filter/ajax(/|$)|/V1/(guest-)?carts/[^/]+/(estimate-shipping-methods(-by-address-id)?|totals-information)$#',
++    (string) parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH)
++)) {
 +    define('SESSION_READ_ONLY', TRUE);
 +}
  
