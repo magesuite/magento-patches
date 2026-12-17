@@ -11,7 +11,7 @@ Unregisters those entries instead of creating the table and columns for them:
 
 The remaining points columns come from UpgradeSchema 104/107/1028/1040/1041/1042, so they exist regardless of the aggregation. Custom behaviour events are already filtered by Mirasvit against the physical table (CustomEventColumns::getSurfaceableColumns). "Activity Over Time" bypasses this config entirely and keeps working.
 
-Left with an open upper version bound on purpose: the next release touching these lines fails the build and forces a re-review.
+Bound to <=3.4.2 (IPET-3872): 3.8.0 no longer needs it, because its CreateReportAggregationTables schema patch creates both tables with every declared column during setup:upgrade, before any aggregation runs. Versions in between were not checked.
 
 diff --git a/src/RewardsAdminUi/etc/mst_report.xml b/src/RewardsAdminUi/etc/mst_report.xml
 --- a/src/RewardsAdminUi/etc/mst_report.xml

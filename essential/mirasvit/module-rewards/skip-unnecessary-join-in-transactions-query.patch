@@ -1,13 +1,32 @@
-Drops the customer_entity join from every mst_rewards_transaction collection and adds it back only where the grid actually needs it
+Drops the customer_entity join from every mst_rewards_transaction collection and adds it back only to the queries that need it
 Original JIRA ticket: IPET-2843
 IPET-3635: the join moved from _initSelect() into joinCustomerName() instead of being removed outright - the legacy grid behind the transactions CSV/XML export calls joinCustomerName() and then joinCustomerGroup(), which joins ON customer.group_id, so without the customer alias the export query failed with "Unknown column 'customer.group_id' in 'on clause'"
+IPET-3872: since 3.8.0 Cron::calculateUsedPoints() filters its spend transactions query on customer.entity_id IS NOT NULL and relies on the join dropped here, so the patch adds the join to that single query. Without it the query fails with an unknown column error, and because it is the first step of Cron::run(), neither the used points calculation nor the points expiration nor the expiration emails run. Regenerated against 3.8.0, hence the >=3.8.0 constraint. It was also seen to apply to 3.4.2 with offsets, where the added join is unused, so the constraint can be lowered to >=3.4.2 if the module has to be rolled back.
 Coupled with render-expired-points-comment-in-customer-locale.patch: that patch adds its own joinLeft on the same `customer` alias inside Cron::expirePoints(), which only works while _initSelect() does not. Reverting this patch requires adjusting that one in the same change.
 
+diff --git a/src/Rewards/Model/Cron.php b/src/Rewards/Model/Cron.php
+index 6854d53..4ce2c4f 100644
+--- a/src/Rewards/Model/Cron.php
++++ b/src/Rewards/Model/Cron.php
+@@ -219,6 +219,13 @@ class Cron
+         }
+         //get collection of spend transactions
+         $spendTransactions = $this->transactionCollectionFactory->create();
++        // BEGIN PATCH
++        $spendTransactions->getSelect()->joinLeft(
++            ['customer' => $this->resource->getTableName('customer_entity')],
++            'main_table.customer_id = customer.entity_id',
++            []
++        );
++        // END PATCH
+         $spendTransactions->getSelect()
+             ->where('amount < 0 AND (abs(amount) > abs(amount_used) OR amount_used IS NULL)')
+             // Exclude expired-* rows in SQL: expirePoints() writes a negative transaction that is
 diff --git a/src/Rewards/Model/ResourceModel/Transaction/Collection.php b/src/Rewards/Model/ResourceModel/Transaction/Collection.php
-index 936cc73..d855090 100644
+index 4a0b541..2b6766e 100644
 --- a/src/Rewards/Model/ResourceModel/Transaction/Collection.php
 +++ b/src/Rewards/Model/ResourceModel/Transaction/Collection.php
-@@ -146,7 +146,9 @@ class Collection extends \Magento\Framework\Model\ResourceModel\Db\Collection\Ab
+@@ -164,7 +164,9 @@ class Collection extends \Magento\Framework\Model\ResourceModel\Db\Collection\Ab
      protected function _initSelect()
      {
          parent::_initSelect();
@@ -16,9 +35,9 @@ index 936cc73..d855090 100644
 +        // $this->initFields();
 +        // END PATCH
      }
-
+ 
      /**
-@@ -174,6 +176,13 @@ class Collection extends \Magento\Framework\Model\ResourceModel\Db\Collection\Ab
+@@ -192,6 +194,13 @@ class Collection extends \Magento\Framework\Model\ResourceModel\Db\Collection\Ab
       */
      public function joinCustomerName()
      {
@@ -31,9 +50,9 @@ index 936cc73..d855090 100644
 +
          return $this;
      }
-
+ 
 diff --git a/src/RewardsAdminUi/Ui/Transaction/Listing/DataProvider.php b/src/RewardsAdminUi/Ui/Transaction/Listing/DataProvider.php
-index fb6cd59..e837672 100644
+index 178c46c..cb78993 100644
 --- a/src/RewardsAdminUi/Ui/Transaction/Listing/DataProvider.php
 +++ b/src/RewardsAdminUi/Ui/Transaction/Listing/DataProvider.php
 @@ -151,6 +151,20 @@ class DataProvider extends \Magento\Framework\View\Element\UiComponent\DataProvi
