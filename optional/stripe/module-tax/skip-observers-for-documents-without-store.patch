@@ -1,0 +1,100 @@
+Skips Stripe Tax invoice and credit memo observers for documents without a store.
+
+Symptom: saving an invoice or credit memo whose store_id is empty or 0 (e.g. Magento's
+Magento/Sales/_files/invoice_list.php integration fixture, imports, scripts) throws
+"Could not find a store with id '0'", even when Stripe Tax is disabled.
+
+Root cause: AddTransactionIdToInvoice (sales_order_invoice_save_before) and
+CreateTransactionReversal (sales_order_creditmemo_save_after) call
+reInitStripeFromStoreId() with the document's store id before checking whether
+Stripe Tax is enabled. The admin store (0) is not an active store, so the lookup throws.
+Fix: return early when the document has no store id and there is nothing to send to Stripe Tax.
+
+Gotcha: deleting a store view sets sales_order.store_id to NULL, and imports or scripts may
+save storeless documents carrying Stripe Tax data. Skipping those silently would leave the
+tax unrecorded or unreversed in Stripe. A storeless invoice is therefore skipped only when it
+has no Stripe Tax calculation waiting for a transaction, and a storeless credit memo only when
+it is adjustments only or no invoice of the order has a Stripe Tax transaction. Otherwise
+saving fails with an explicit error, as it did before (with a generic one).
+
+diff --git a/Observer/AddTransactionIdToInvoice.php b/Observer/AddTransactionIdToInvoice.php
+index d890835..cb0f991 100644
+--- a/Observer/AddTransactionIdToInvoice.php
++++ b/Observer/AddTransactionIdToInvoice.php
+@@ -28,6 +28,12 @@ class AddTransactionIdToInvoice implements ObserverInterface
+     public function execute(Observer $observer)
+     {
+         $invoice = $observer->getEvent()->getInvoice();
++        // BEGIN PATCH
++        if (!$invoice->getStoreId()) {
++            $this->validateStorelessInvoice($invoice);
++            return;
++        }
++        // END PATCH
+         $this->stripeTransaction->getStripeApi()->reInitStripeFromStoreId($invoice->getStoreId());
+ 
+         if ($this->stripeTransaction->isEnabled()) {
+@@ -53,4 +59,15 @@ class AddTransactionIdToInvoice implements ObserverInterface
+             }
+         }
+     }
++    // BEGIN PATCH
++
++    protected function validateStorelessInvoice($invoice): void
++    {
++        if (!$invoice->getStripeTaxCalculationId() || $invoice->getStripeTaxTransactionId()) {
++            return;
++        }
++
++        throw new \Magento\Framework\Exception\LocalizedException(__('The Stripe Tax transaction of this invoice cannot be created because the invoice is not assigned to a store.'));
++    }
++    // END PATCH
+ }
+diff --git a/Observer/CreateTransactionReversal.php b/Observer/CreateTransactionReversal.php
+index 1af202b..844ea36 100644
+--- a/Observer/CreateTransactionReversal.php
++++ b/Observer/CreateTransactionReversal.php
+@@ -45,6 +45,12 @@ class CreateTransactionReversal implements ObserverInterface
+     public function execute(Observer $observer)
+     {
+         $creditMemo = $observer->getEvent()->getCreditmemo();
++        // BEGIN PATCH
++        if (!$creditMemo->getStoreId()) {
++            $this->validateStorelessCreditMemo($creditMemo);
++            return;
++        }
++        // END PATCH
+         $this->stripeTransactionReversal->getStripeApi()->reInitStripeFromStoreId($creditMemo->getStoreId());
+ 
+         // Only create the reversal if the credit memo has other components apart from adjustments
+@@ -178,4 +184,30 @@ class CreateTransactionReversal implements ObserverInterface
+             $creditMemo->getOrder()->addCommentToStatusHistory(__('Tax reversal attempted on transaction %1 and was successful on Stripe side.', $transaction->getStripeTransactionId()));
+         }
+     }
++    // BEGIN PATCH
++
++    protected function validateStorelessCreditMemo($creditMemo): void
++    {
++        if ($this->creditmemoHelper->isAdjustmentsOnly($creditMemo) || !$this->hasStripeTaxTransaction($creditMemo)) {
++            return;
++        }
++
++        throw new \Magento\Framework\Exception\LocalizedException(__('The Stripe Tax transaction of this order cannot be reversed because the order is not assigned to a store.'));
++    }
++
++    protected function hasStripeTaxTransaction($creditMemo): bool
++    {
++        if ($creditMemo->getInvoice() && $creditMemo->getInvoice()->getStripeTaxTransactionId()) {
++            return true;
++        }
++
++        foreach ($creditMemo->getOrder()->getInvoiceCollection() as $invoice) {
++            if ($invoice->getStripeTaxTransactionId()) {
++                return true;
++            }
++        }
++
++        return false;
++    }
++    // END PATCH
+ }

@@ -1,0 +1,76 @@
+Disables checking products in cart when subscriptions are disabled to avoid unnecessary products loading.
+
+Variant for 4.8.3+: SubscriptionProduct gained a StartDateFactory constructor argument, so the context of the original patch no longer matches.
+
+diff --git a/Model/SubscriptionProduct.php b/Model/SubscriptionProduct.php
+index 5057cfb..e09c9ca 100644
+--- a/Model/SubscriptionProduct.php
++++ b/Model/SubscriptionProduct.php
+@@ -17,6 +17,9 @@ class SubscriptionProduct
+     private $productHelper;
+     private $checkoutSessionHelper;
+     private $startDateFactory;
++    // BEGIN PATCH
++    private $config;
++    // END PATCH
+ 
+     public function __construct(
+         \StripeIntegration\Payments\Helper\Product $productHelper,
+@@ -24,7 +27,10 @@ class SubscriptionProduct
+         \StripeIntegration\Payments\Helper\CheckoutSession $checkoutSessionHelper,
+         \StripeIntegration\Payments\Model\Subscription\StartDateFactory $startDateFactory,
+         StoreManagerInterface $storeManager,
+-        CurrencyFactory $currencyFactory
++        CurrencyFactory $currencyFactory,
++        // BEGIN PATCH
++        \StripeIntegration\Payments\Model\Config $config
++        // END PATCH
+     )
+     {
+         $this->productHelper = $productHelper;
+@@ -33,10 +39,19 @@ class SubscriptionProduct
+         $this->startDateFactory = $startDateFactory;
+         $this->storeManager = $storeManager;
+         $this->currencyFactory = $currencyFactory;
++        // BEGIN PATCH
++        $this->config = $config;
++        // END PATCH
+     }
+ 
+     public function fromQuoteItem($item)
+     {
++        // BEGIN PATCH
++        if (!$this->config->isSubscriptionsEnabled($item->getStoreId())) {
++            return $this;
++        }
++        // END PATCH
++
+         if (empty($item) || !$item->getProduct())
+             throw new InvalidSubscriptionProduct("Invalid quote item.");
+ 
+@@ -60,6 +75,12 @@ class SubscriptionProduct
+ 
+     public function fromOrderItem($orderItem)
+     {
++        // BEGIN PATCH
++        if (!$this->config->isSubscriptionsEnabled($orderItem->getStoreId())) {
++            return $this;
++        }
++        // END PATCH
++
+         if (empty($orderItem) || !$orderItem->getProductId())
+             throw new InvalidSubscriptionProduct("Invalid order item.");
+ 
+@@ -83,6 +104,12 @@ class SubscriptionProduct
+ 
+     public function fromProductId($productId)
+     {
++        // BEGIN PATCH
++        if (!$this->config->isSubscriptionsEnabled()) {
++            return $this;
++        }
++        // END PATCH
++
+         if (empty($productId))
+             throw new InvalidSubscriptionProduct("Invalid product ID.");
+ 

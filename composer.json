@@ -2034,7 +2034,12 @@
                 {
                     "description": "Add increment_id index to klarna_logs table",
                     "filename": "essential/klarna/module-logger/add-increment-id-index.patch",
-                    "version-constraint": ">=3.0.0"
+                    "version-constraint": ">=3.0.0 <4.0.0"
+                },
+                {
+                    "description": "Add increment_id index to klarna_logs table",
+                    "filename": "essential/klarna/module-logger/add-increment-id-index-v2.patch",
+                    "version-constraint": ">=4.11.1"
                 }
             ],
             "klarna/module-kco": [
@@ -2395,7 +2400,12 @@
                 {
                     "description": "Disables checking products in cart when subscriptions are disabled to avoid unnecessary products loading",
                     "filename": "essential/stripe/module-payments/skip-products-check-on-subscriptions-disabled.patch",
-                    "version-constraint": ">=4.4.9"
+                    "version-constraint": ">=4.4.9,<4.8.3"
+                },
+                {
+                    "description": "Disables checking products in cart when subscriptions are disabled to avoid unnecessary products loading - variant for 4.8.3+, after SubscriptionProduct gained a StartDateFactory constructor argument",
+                    "filename": "essential/stripe/module-payments/skip-products-check-on-subscriptions-disabled-4.8.3.patch",
+                    "version-constraint": ">=4.8.3"
                 }
             ],
             "bluepayment-plugin/module-bluepayment": [
