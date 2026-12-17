@@ -1987,6 +1987,11 @@
                     "description": "Fix 'Incorrect DATETIME value' SQL error in feed attribute library sample for datetime attributes - drop no-op neq '' filter",
                     "filename": "essential/wyomind/datafeedmanager/fix-library-sample-datetime-attribute-filter.patch",
                     "version-constraint": ">=11.5.1"
+                },
+                {
+                    "description": "Add explicit nullable types to implicitly nullable parameters (PHP 8.4 deprecation)",
+                    "filename": "essential/wyomind/datafeedmanager/php84-implicit-nullable.patch",
+                    "version-constraint": "14.0.10"
                 }
             ],
             "wyomind/framework": [
@@ -2074,6 +2079,18 @@
                     "description": "Add missing interface ValidationServiceInterface",
                     "filename": "essential/mirasvit/module-feed/remove-missing-interface-ValidationServiceInterface.patch",
                     "version-constraint": "1.2.11"
+                }
+            ],
+            "mirasvit/module-reports": [
+                {
+                    "description": "Add int return type to console commands required by Symfony Console 7 (Magento 2.4.9)",
+                    "filename": "essential/mirasvit/module-reports/symfony-console-7-compatibility.patch",
+                    "version-constraint": "1.6.3"
+                },
+                {
+                    "description": "PHP 8.4 compatibility: make implicitly nullable parameters explicitly nullable",
+                    "filename": "essential/mirasvit/module-reports/php84-implicit-nullable.patch",
+                    "version-constraint": "1.6.3"
                 }
             ],
             "mirasvit/module-rewards": [
