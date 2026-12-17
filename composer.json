@@ -235,6 +235,11 @@
                     "description": "Backport of AC-17650 with prerequisite ACP2E-4989 (Magento 2.4.9): prune the Symfony cache Redis tag index (cache:id_tags, cache:tags, cache:all_ids), fix L2 flush/clean, lifetime and compression handling, stop forked parallel indexers from sharing the parent's Redis socket and remove and re-write an L2 entry on every tagged save of unchanged data so new tags and lifetime reach Redis (both AC-17867), and keep the index of live entries in the pipelined prune (#41529). Must be applied after allow-to-use-own-cache-dir.patch",
                     "filename": "essential/magento/framework/AC-17650-symfony-cache-redis-tag-index-and-l2-fixes.patch",
                     "version-constraint": ">=103.0.9,<103.0.9-p1"
+                },
+                {
+                    "description": "Backport of PR magento/magento2#41310 (AC-19377): SessionManager and Webapi ErrorProcessor shutdown functions hold only a WeakReference, so long-running processes (e.g. integration test runs with app isolation) no longer pin one ObjectManager graph per started session or created error processor",
+                    "filename": "essential/magento/framework/shutdown-functions-keep-weak-references.patch",
+                    "version-constraint": ">=103.0.7"
                 }
             ],
             "magento/module-product-alert": [

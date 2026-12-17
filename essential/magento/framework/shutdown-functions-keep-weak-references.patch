@@ -1,0 +1,64 @@
+Backport of magento/magento2 PR #41310 (issue #41351, AC-19377), not merged upstream yet:
+shutdown functions of SessionManager and Webapi ErrorProcessor no longer keep them alive.
+
+Symptom: integration test processes (50 test files per PHPUnit process) grow by ~17 MB per
+app-isolated test until they exceed 1-2 GB, e.g. Wyomind DataFeedManager then fails with
+"Failed to set memory limit to 1073741824 bytes (Current memory usage is 1378525184 bytes)".
+Production CLI, cron and queue consumers do not start sessions (SessionStartChecker skips CLI),
+so the session part only matters where one process starts sessions repeatedly, like test runs.
+
+Root cause: SessionManager::registerShutdown() (called by start() each time it really starts a
+session) and Webapi\ErrorProcessor::registerShutdownFunction() (called by its constructor) pass
+[$this, ...] to register_shutdown_function(). PHP keeps every shutdown callback until the process
+exits and offers no way to remove one. Both objects are Interceptors that reference their
+ObjectManager graph, so every callback pins a whole application (~1,300 shared services).
+The integration test framework closes the session and reinitializes the application after every
+isolated test (AppIsolation), so each following session start pins one more graph. The references
+live in the engine's shutdown function list, so gc_collect_cycles() cannot free them.
+
+Fix: register a static closure that holds only a WeakReference and calls writeClose() /
+apiShutdownFunction() on the object if it is still alive at shutdown. Web requests keep their
+shutdown behaviour: shutdown functions run before object destructors, while the shared session
+managers and error processor are still referenced by the ObjectManager, and each start() still
+registers its own callback in the same order as before. A session whose manager is already gone
+is still written by the session shutdown that session_set_save_handler(..., true) registers.
+Drop this patch once the Magento release that contains PR #41310 is installed.
+
+diff --git a/Session/SessionManager.php b/Session/SessionManager.php
+index 542a62d..aa3cad7 100644
+--- a/Session/SessionManager.php
++++ b/Session/SessionManager.php
+@@ -214,7 +214,13 @@ class SessionManager implements SessionManagerInterface, ResetAfterRequestInterf
+      */
+     public function registerShutdown()
+     {
+-        register_shutdown_function([$this, 'writeClose']);
++        // BEGIN PATCH
++        // register_shutdown_function([$this, 'writeClose']);
++        $session = \WeakReference::create($this);
++        register_shutdown_function(static function () use ($session): void {
++            $session->get()?->writeClose();
++        });
++        // END PATCH
+     }
+ 
+     /**
+diff --git a/Webapi/ErrorProcessor.php b/Webapi/ErrorProcessor.php
+index 70237ba..96488bf 100644
+--- a/Webapi/ErrorProcessor.php
++++ b/Webapi/ErrorProcessor.php
+@@ -394,7 +394,13 @@ class ErrorProcessor
+      */
+     public function registerShutdownFunction()
+     {
+-        register_shutdown_function([$this, self::DEFAULT_SHUTDOWN_FUNCTION]);
++        // BEGIN PATCH
++        // register_shutdown_function([$this, self::DEFAULT_SHUTDOWN_FUNCTION]);
++        $processor = \WeakReference::create($this);
++        register_shutdown_function(static function () use ($processor): void {
++            $processor->get()?->{self::DEFAULT_SHUTDOWN_FUNCTION}();
++        });
++        // END PATCH
+         return $this;
+     }
+ 
