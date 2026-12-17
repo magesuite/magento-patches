@@ -1992,6 +1992,11 @@
                     "description": "Add explicit nullable types to implicitly nullable parameters (PHP 8.4 deprecation)",
                     "filename": "essential/wyomind/datafeedmanager/php84-implicit-nullable.patch",
                     "version-constraint": "14.0.10"
+                },
+                {
+                    "description": "Add explicit nullable type to implicitly nullable parameter in product collection (PHP 8.4 deprecation)",
+                    "filename": "essential/wyomind/datafeedmanager/php84-implicit-nullable-product-collection.patch",
+                    "version-constraint": "14.0.10"
                 }
             ],
             "wyomind/framework": [
