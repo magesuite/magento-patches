@@ -876,6 +876,11 @@
                 "description": "Fixes issue with not applying coupon correctly after visiting empty cart (HAAR-2127)",
                 "filename": "vendor/creativestyle/magento-patches/optional/amasty/module-xcoupon/amasty-xcoupon-fix-for-empty-cart.patch",
                 "version-constraint": "^1.1.0"
+            },
+            {
+                "description": "Applies the coupon from the coupon URL parameter after xcoupon 1.2.2 reacts only to coupon_code (HAAR-2127, HAAR-5591)",
+                "filename": "vendor/creativestyle/magento-patches/optional/amasty/module-xcoupon/amasty-xcoupon-1.2.2-fix-for-empty-cart.patch",
+                "version-constraint": "^1.2.2"
             }
         ],
         "amasty/label": [

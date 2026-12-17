@@ -1,0 +1,15 @@
+--- a/Observer/Controller/Action/Predispatch.php
++++ b/Observer/Controller/Action/Predispatch.php
+@@ -36,6 +36,12 @@
+ 
+     public function execute(Observer $observer): void
+     {
++        // BEGIN PATCH
++        if (!$this->request->getParam('remove') && !empty($this->request->getParam('coupon'))) {
++            $this->request->setParam('coupon_code', $this->request->getParam('coupon'));
++        }
++        // END PATCH
++
+         if ($this->request->getFullActionName() === 'checkout_cart_couponPost'
+             || !$this->request->getParam('coupon_code')
+         ) {
