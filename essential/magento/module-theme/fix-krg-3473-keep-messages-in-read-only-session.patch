@@ -1,0 +1,36 @@
+Fixes session messages being shown twice when a request runs with a read-only session. KRG-3473
+
+Symptom: the add-to-cart success message shows on the product page and again on the next page
+that shows messages: the home page, the cart, the edit product page or the order success page.
+
+Root cause: add-session-read-only-flag.patch (magento2-base) defines SESSION_READ_ONLY for every
+URI that contains "navigation", "estimate-shipping-methods" or "totals-information", and
+add-session-readonly-flag.patch (framework) then opens the Redis session read-only: no lock and
+no write. afterRenderResult() still takes the pending messages out of the session for every
+non-JSON result and copies them into the mage-messages cookie, but the read-only session never
+saves their removal. customer/section/load then returns the same messages again. The offcanvas
+navigation is such a request: theme-creativeshop loads /navigation/mobile/index on the first
+offcanvas-show, which on desktop is the minicart opening right after add to cart.
+
+Fix: leave the messages in the session when SESSION_READ_ONLY is defined. The next request with
+a writable session takes them out and shows them once.
+
+The same file is also patched by fix-lp-2904-make-message-cookie-secure.patch. The hunks do not
+overlap, so the two patches apply in either order.
+
+diff --git a/Controller/Result/MessagePlugin.php b/Controller/Result/MessagePlugin.php
+index 8027be4..cc5a73c 100644
+--- a/Controller/Result/MessagePlugin.php
++++ b/Controller/Result/MessagePlugin.php
+@@ -100,6 +100,11 @@ class MessagePlugin
+         ResultInterface $subject,
+         ResultInterface $result
+     ) {
++        // BEGIN PATCH
++        if (defined('SESSION_READ_ONLY')) {
++            return $result;
++        }
++        // END PATCH
+         if (!($subject instanceof Json)) {
+             $newMessages = [];
+             foreach ($this->messageManager->getMessages(true)->getItems() as $message) {
