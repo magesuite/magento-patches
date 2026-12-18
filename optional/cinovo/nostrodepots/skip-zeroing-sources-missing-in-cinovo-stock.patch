@@ -1,0 +1,25 @@
+Stops the Cinovo stock import from zeroing sources that are missing in the Cinovo payload.
+
+Symptom: the stock import that runs with the Cinovo price import sets quantity 0 and
+"out of stock" on Cinovo-linked sources whose depot or product is missing in the Cinovo
+payload, although another system (e.g. Business Central) imports the stock of those sources.
+
+Root cause: PriceHelperPlugin::syncSources() treats a depot missing in the payload, an empty
+depot or a product missing in a depot as empty stock and saves the source item with quantity 0.
+Fix: skip such source items, so Cinovo only updates the stock it actually sends.
+syncSourceItems() has nothing to sync for them anyway, so nothing else is skipped.
+
+diff --git a/Plugin/Helper/PriceHelperPlugin.php b/Plugin/Helper/PriceHelperPlugin.php
+index f363a85..3c8d9ba 100644
+--- a/Plugin/Helper/PriceHelperPlugin.php
++++ b/Plugin/Helper/PriceHelperPlugin.php
+@@ -267,6 +267,9 @@ class PriceHelperPlugin
+             }
+ 
+             if ($emptySourceItem && bccomp(0, floatval($stockNow), 0) != 0) {
++                // BEGIN PATCH
++                continue;
++                // END PATCH
+                 $this->logger->info(
+                     "EMPTY STOCK: Synchronize source item for product #$productId " .
+                     "for depot #$cinovoDepotId from $stockNow  to 0"

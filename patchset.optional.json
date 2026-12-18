@@ -2694,6 +2694,13 @@
           "filename": "vendor/creativestyle/magento-patches/optional/extendware/module-deepltranslator/add-website-name-to-store-labels.patch",
           "version-constraint": ">=1.8.27"
         }
+      ],
+      "cinovo/nostrodepots": [
+        {
+          "description": "Stop the Cinovo stock import from zeroing sources missing in the Cinovo payload",
+          "filename": "vendor/creativestyle/magento-patches/optional/cinovo/nostrodepots/skip-zeroing-sources-missing-in-cinovo-stock.patch",
+          "version-constraint": ">=1.5.10"
+        }
       ]
 
 
