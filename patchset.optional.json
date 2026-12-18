@@ -222,6 +222,11 @@
                 "version-constraint": "<=2.10.3"
             },
             {
+                "description": "Fix: [KRA-2536] Include the upper bound in price and decimal range filters",
+                "filename": "vendor/creativestyle/magento-patches/optional/smile/elasticsuite/include-upper-bound-in-range-filter.patch",
+                "version-constraint": "2.12.3"
+            },
+            {
               "description": "Feat: forcing enabling position field in the product attribute form",
               "filename": "vendor/creativestyle/magento-patches/optional/smile/module-elasticsuite-swatches/m24-forcing-enabling-position-field.patch",
               "version-constraint": ">=2.10.1"

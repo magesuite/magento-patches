@@ -1,0 +1,51 @@
+Fixes price and decimal range filters leaving out products whose value equals the upper bound,
+e.g. a price filter of 2200-5200 did not show products that cost exactly 5200.
+
+Root cause 1: DecimalFilterTrait builds the range query with "lt" on the upper bound and uses "lte"
+only when "from" equals "to". The default slider makes up for it with maxLabelOffset (the label shows
+5199.99), but a theme that shows the real bound (maxLabelOffset 0, from/to inputs) lets customers
+enter a bound that is then left out.
+Fix: always use "lte" for the upper bound.
+
+Root cause 2: the range slider widget counts the products of the selected range with the same
+exclusive upper bound, so the count shown under the slider did not match the results.
+Fix: count values up to and including "to".
+
+diff --git a/src/module-elasticsuite-catalog/Model/Layer/Filter/DecimalFilterTrait.php b/src/module-elasticsuite-catalog/Model/Layer/Filter/DecimalFilterTrait.php
+index 315ec14..4ea577f 100644
+--- a/src/module-elasticsuite-catalog/Model/Layer/Filter/DecimalFilterTrait.php
++++ b/src/module-elasticsuite-catalog/Model/Layer/Filter/DecimalFilterTrait.php
+@@ -51,10 +51,13 @@ trait DecimalFilterTrait
+                 list($fromValue, $toValue) = $filter;
+                 $this->setCurrentValue(['from' => $fromValue, 'to' => $toValue]);
+ 
+-                $bounds = array_filter(['gte' => $fromValue, 'lt' => $toValue]);
+-                if ($fromValue === $toValue) {
+-                    $bounds = array_filter(['gte' => $fromValue, 'lte' => $toValue]);
+-                }
++                // BEGIN PATCH
++                // $bounds = array_filter(['gte' => $fromValue, 'lt' => $toValue]);
++                // if ($fromValue === $toValue) {
++                //     $bounds = array_filter(['gte' => $fromValue, 'lte' => $toValue]);
++                // }
++                $bounds = array_filter(['gte' => $fromValue, 'lte' => $toValue]);
++                // END PATCH
+ 
+                 $this->getLayer()->getProductCollection()->addFieldToFilter(
+                     $this->getFilterField(),
+diff --git a/src/module-elasticsuite-catalog/view/frontend/web/js/range-slider-widget.js b/src/module-elasticsuite-catalog/view/frontend/web/js/range-slider-widget.js
+index 331bab3..daaa75f 100644
+--- a/src/module-elasticsuite-catalog/view/frontend/web/js/range-slider-widget.js
++++ b/src/module-elasticsuite-catalog/view/frontend/web/js/range-slider-widget.js
+@@ -197,7 +197,10 @@ define([
+             var from = this.from, to = this.to, intervals = this.intervals;
+ 
+             var count = intervals.map(function (item) {
+-                return (item.value >= from && (item.value < to || ((from === to) && item.value <= to))) ? item.count : 0;
++                // BEGIN PATCH
++                // return (item.value >= from && (item.value < to || ((from === to) && item.value <= to))) ? item.count : 0;
++                return (item.value >= from && item.value <= to) ? item.count : 0;
++                // END PATCH
+             })
+             .reduce(function (a,b) {
+                 return a + b;
