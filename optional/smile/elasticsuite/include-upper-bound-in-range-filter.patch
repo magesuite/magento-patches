@@ -1,0 +1,70 @@
+Fixes price and decimal range filters leaving out products whose value equals the upper bound,
+e.g. a price filter of 2200-5200 did not show products that cost exactly 5200.
+
+Root cause 1: DecimalFilterTrait builds the range query with "lt" on the upper bound and uses "lte"
+only when "from" equals "to".
+Fix: always use "lte" for the upper bound.
+
+Root cause 2: the range slider widget counts the products of the selected range with the same
+exclusive upper bound.
+Fix: count values up to and including "to".
+
+Root cause 3: the range slider widget shows the upper bound minus maxLabelOffset (0.01), i.e. the
+last value an exclusive bound still matches.
+Fix: default maxLabelOffset to 0, so the label shows the inclusive upper bound that is submitted.
+
+Known limitation: the price/decimal histogram floors values into buckets (interval 1, or the manual
+price step), so the slider count includes the whole bucket at the upper bound. A product priced
+5200.50 is counted for "up to 5200" but not returned by the query. Upstream keeps "lt" partly for
+this reason, see https://github.com/Smile-SA/elasticsuite/pull/1125.
+
+diff --git a/src/module-elasticsuite-catalog/Model/Layer/Filter/DecimalFilterTrait.php b/src/module-elasticsuite-catalog/Model/Layer/Filter/DecimalFilterTrait.php
+index 315ec14..4ea577f 100644
+--- a/src/module-elasticsuite-catalog/Model/Layer/Filter/DecimalFilterTrait.php
++++ b/src/module-elasticsuite-catalog/Model/Layer/Filter/DecimalFilterTrait.php
+@@ -51,10 +51,13 @@ trait DecimalFilterTrait
+                 list($fromValue, $toValue) = $filter;
+                 $this->setCurrentValue(['from' => $fromValue, 'to' => $toValue]);
+ 
+-                $bounds = array_filter(['gte' => $fromValue, 'lt' => $toValue]);
+-                if ($fromValue === $toValue) {
+-                    $bounds = array_filter(['gte' => $fromValue, 'lte' => $toValue]);
+-                }
++                // BEGIN PATCH
++                // $bounds = array_filter(['gte' => $fromValue, 'lt' => $toValue]);
++                // if ($fromValue === $toValue) {
++                //     $bounds = array_filter(['gte' => $fromValue, 'lte' => $toValue]);
++                // }
++                $bounds = array_filter(['gte' => $fromValue, 'lte' => $toValue]);
++                // END PATCH
+ 
+                 $this->getLayer()->getProductCollection()->addFieldToFilter(
+                     $this->getFilterField(),
+diff --git a/src/module-elasticsuite-catalog/view/frontend/web/js/range-slider-widget.js b/src/module-elasticsuite-catalog/view/frontend/web/js/range-slider-widget.js
+index 331bab3..fc47d9a 100644
+--- a/src/module-elasticsuite-catalog/view/frontend/web/js/range-slider-widget.js
++++ b/src/module-elasticsuite-catalog/view/frontend/web/js/range-slider-widget.js
+@@ -35,7 +35,10 @@ define([
+             message        : '[data-role=message-box]',
+             applyButton    : '[data-role=apply-range]',
+             rate           : 1.0000,
+-            maxLabelOffset : 0.01,
++            // BEGIN PATCH
++            // maxLabelOffset : 0.01,
++            maxLabelOffset : 0,
++            // END PATCH
+             messageTemplates : {
+                 "displayOne": '<span class="msg">1 item</span>',
+                 "displayCount": '<span class="msg"><%- count %> items</span>',
+@@ -197,7 +200,10 @@ define([
+             var from = this.from, to = this.to, intervals = this.intervals;
+ 
+             var count = intervals.map(function (item) {
+-                return (item.value >= from && (item.value < to || ((from === to) && item.value <= to))) ? item.count : 0;
++                // BEGIN PATCH
++                // return (item.value >= from && (item.value < to || ((from === to) && item.value <= to))) ? item.count : 0;
++                return (item.value >= from && item.value <= to) ? item.count : 0;
++                // END PATCH
+             })
+             .reduce(function (a,b) {
+                 return a + b;
