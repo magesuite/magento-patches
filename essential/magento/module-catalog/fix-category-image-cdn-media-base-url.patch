@@ -22,7 +22,8 @@ which correctly handles an absolute CDN domain, before falling back to the origi
 substring check for same-domain URLs. The resolved path is then stored as a canonical "/<media dir>/..."
 path (e.g. /media/wysiwyg/content/image.jpg) instead of the raw parse_url() path, so it round-trips
 correctly through FileInfo's own "is this inside catalog/category or in the media dir" detection on
-subsequent loads.
+subsequent loads. Any query string (e.g. the "?rand=" the image uploader appends to a re-selected gallery
+image) is dropped in both branches, so it never ends up in the stored path.
 
 Gotcha: this does not copy any files. It only fixes the attribute value that gets stored so it points
 at the image's real, already-existing location, instead of a bare filename inside catalog/category where
@@ -66,7 +67,7 @@ index 5a01f8b..b51a924 100644
              $value[0]['name'] = $value[0]['url'];
          }
 
-@@ -208,14 +215,58 @@ class Image extends \Magento\Eav\Model\Entity\Attribute\Backend\AbstractBackend
+@@ -208,14 +215,59 @@ class Image extends \Magento\Eav\Model\Entity\Attribute\Backend\AbstractBackend
              return false;
          }
 
@@ -98,7 +99,8 @@ index 5a01f8b..b51a924 100644
 +        $mediaBaseUrl = $this->getMediaBaseUrl();
 +
 +        if ($mediaBaseUrl !== null && strpos($url, $mediaBaseUrl) === 0) {
-+            return ltrim(substr($url, strlen($mediaBaseUrl)), '/');
++            // phpcs:ignore Magento2.Functions.DiscouragedFunction
++            return ltrim((string) parse_url(substr($url, strlen($mediaBaseUrl)), PHP_URL_PATH), '/');
 +        }
 +
 +        // phpcs:ignore Magento2.Functions.DiscouragedFunction
