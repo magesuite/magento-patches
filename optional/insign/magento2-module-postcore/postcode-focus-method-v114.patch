@@ -1,0 +1,23 @@
+Fixes a JS error when the postcode field with suggestions gets focus before it has a value.
+
+Root cause: focusSuggestionsInput() reads this.value().length, while the observable can still be undefined.
+Fix: return early when the value is undefined.
+
+Version 1.1.4 ships the file with LF line endings, so the CRLF patch for older versions no longer applies.
+
+diff --git a/view/frontend/web/js/form/element/suggestions-mixin.js b/view/frontend/web/js/form/element/suggestions-mixin.js
+index 2082b5a..1dbe96a 100644
+--- a/view/frontend/web/js/form/element/suggestions-mixin.js
++++ b/view/frontend/web/js/form/element/suggestions-mixin.js
+@@ -58,6 +58,11 @@ define([
+ 
+         focusSuggestionsInput: function() {
+             this.showSuggestionsDropdown(true);
++
++            if (this.value() === undefined) {
++                return;
++            }
++
+             if (this.selectedCountry() === this.suggestionsCountry && this.value().length >= this.minValueLength && this.suggestions().length == 0) { // load suggestions on focus, when empty
+                 clearTimeout(this.suggestionsTimeout);
+                 this.suggestionsTimeout = setTimeout(this.getSuggestions.bind(this, this.value()), this.suggestionsDelay);
