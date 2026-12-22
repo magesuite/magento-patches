@@ -1,10 +1,15 @@
+Pass the "proxy" request header to the HTTP client as its proxy option (LOWA-160).
+
+The block is placed right after the $options array, because symfony/http-client 7.4.27
+changed the lines around the request() call and the previous version of this patch no
+longer applied. Verified against 7.4.0 - 7.4.27.
+
 diff --git a/Psr18Client.php b/Psr18Client.php
-index b389dfe..303829b 100644
 --- a/Psr18Client.php
 +++ b/Psr18Client.php
-@@ -102,6 +102,12 @@ final class Psr18Client implements ClientInterface, RequestFactoryInterface, Str
-                 $options['http_version'] = '1.0';
-             }
+@@ -145,6 +145,12 @@
+                 'body' => $body,
+             ];
  
 +            // BEGIN PATCH: add proxy from request header
 +            if ($request->getHeader('proxy')) {
@@ -12,6 +17,6 @@ index b389dfe..303829b 100644
 +            }
 +            // END PATCH
 +
-             $response = $this->client->request($request->getMethod(), (string) $request->getUri(), $options);
- 
-             return HttplugWaitLoop::createPsr7Response($this->responseFactory, $this->streamFactory, $this->client, $response, false);
+             if (!$this->autoUpgradeHttpVersion || '1.0' === $request->getProtocolVersion()) {
+                 $options['http_version'] = $request->getProtocolVersion();
+             }
