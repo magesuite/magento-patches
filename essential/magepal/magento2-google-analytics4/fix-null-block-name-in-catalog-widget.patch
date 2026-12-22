@@ -1,0 +1,25 @@
+Fixes "Deprecated Functionality: preg_match(): Passing null to parameter #2 ($subject) of type string is deprecated"
+in Block/Data/CatalogWidget.php, logged as main.CRITICAL on category pages.
+
+Root cause: CatalogWidget::_dataLayer() loops over all layout blocks and matches each block's getNameInLayout()
+against the product list widget regex. A block without a layout name returns null, which PHP 8.1+ reports as
+deprecated. Magento's ErrorHandler turns the deprecation into an exception, so the block renders nothing and the
+GA4 view_item_list event for catalog widgets is missing from the page (and from its full page cache entry).
+Fix: cast the block name to string, so unnamed blocks simply do not match the regex.
+
+diff --git a/Block/Data/CatalogWidget.php b/Block/Data/CatalogWidget.php
+index 5381702..5ad7412 100755
+--- a/Block/Data/CatalogWidget.php
++++ b/Block/Data/CatalogWidget.php
+@@ -44,7 +44,10 @@ class CatalogWidget extends CatalogLayer
+         $products = [];
+
+         foreach ($allBlocks as $block) {
+-            if (preg_match($regex, $block->getNameInLayout())) {
++            // BEGIN PATCH
++            // if (preg_match($regex, $block->getNameInLayout())) {
++            if (preg_match($regex, (string)$block->getNameInLayout())) {
++            // END PATCH
+                 $this->setBlockName($block->getNameInLayout());
+
+                 if ($block->getTitle() || $this->getUseWidgetTitle()) {

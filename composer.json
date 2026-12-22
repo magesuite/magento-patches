@@ -2147,6 +2147,11 @@
                     "description": "Fix total calculation (multiply by quantity) (>=v1.7.13)",
                     "filename": "essential/magepal/magento2-google-analytics4/fix-total-calculation-multiply-by-quantity.patch",
                     "version-constraint": ">=1.7.13"
+                },
+                {
+                    "description": "Fix preg_match() null deprecation for unnamed layout blocks in catalog widget data layer",
+                    "filename": "essential/magepal/magento2-google-analytics4/fix-null-block-name-in-catalog-widget.patch",
+                    "version-constraint": "1.7.13"
                 }
             ],
             "magepal/magento2-googletagmanager": [
