@@ -1350,6 +1350,11 @@
               "description": "fix: [HAAR-5399] Round giftcard grand total so a float residue does not render as NaN",
               "filename": "vendor/creativestyle/magento-patches/optional/aheadworks/module-giftcard/HAAR-5399-round-giftcard-grand-total.patch",
               "version-constraint": ">=1.10.0"
+            },
+            {
+              "description": "Allow line breaks in the gift card message so paid orders get their gift card",
+              "filename": "vendor/creativestyle/magento-patches/optional/aheadworks/module-giftcard/allow-line-breaks-in-giftcard-message.patch",
+              "version-constraint": ">=1.10.4"
             }
         ],
         "aheadworks/module-customer-group-catalog-permissions": [
