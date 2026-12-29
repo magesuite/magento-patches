@@ -1,0 +1,17 @@
+Fixes duplicated </head> closing tag on frontend pages when Brevo page tracking is enabled.
+
+diff --git a/Observer/AutomationScriptAdd.php b/Observer/AutomationScriptAdd.php
+index 46a99a5..cca3fa6 100644
+--- a/Observer/AutomationScriptAdd.php
++++ b/Observer/AutomationScriptAdd.php
+@@ -63,7 +63,9 @@ class AutomationScriptAdd implements ObserverInterface
+                                 }
+                             ]);
+                         </script>';
+-            $output .= "\n</head>";
++            // BEGIN PATCH
++            // $output .= "\n</head>";
++            // END PATCH
+
+             $response = $observer->getEvent()->getData('response');
+             if (empty($response)) {
