@@ -1,5 +1,16 @@
+Fixes double cancelation of an order when Mollie triggers it from several processes at once.
+
+Root cause 1: parallel processes cancel the same order, so its stock and reward points are returned twice.
+Fix: cancelation runs under a lock and the order state is checked again once the lock is acquired.
+
+Root cause 2: the lock was released only after a successful cancelation. When cancelation threw an exception,
+a long-running process (queue consumer, cron) kept the lock and waited for it endlessly on the next attempt,
+which blocked processing of all Mollie payments.
+Fix: the lock is released in "finally" and waiting for it is limited to 10 seconds. After that LockWaitException is
+thrown, so the attempt fails visibly and can be retried instead of leaving the order pending.
+
 diff --git a/Service/Order/CancelOrder.php b/Service/Order/CancelOrder.php
-index 73654fd..e307858 100644
+index 73654fd..7ad7249 100644
 --- a/Service/Order/CancelOrder.php
 +++ b/Service/Order/CancelOrder.php
 @@ -16,6 +16,10 @@ use Magento\Sales\Model\Order;
@@ -7,8 +18,8 @@ index 73654fd..e307858 100644
  use Mollie\Payment\Config;
  use Mollie\Payment\Service\Magento\Order\CancelRewardPoints;
 +// BEGIN PATCH
++use Magento\Framework\DB\Adapter\LockWaitException;
 +use Magento\Framework\Lock\LockManagerInterface;
-+use Psr\Log\LoggerInterface;
 +// END PATCH
  
  class CancelOrder
@@ -18,40 +29,35 @@ index 73654fd..e307858 100644
          private OrderRepositoryInterface $orderRepository,
          private StatusResolver $statusResolver,
 -        private ResourceConnection $resource
++        // BEGIN PATCH
++        // private ResourceConnection $resource
 +        private ResourceConnection $resource,
-+        // PATCH START
-+        private LockManagerInterface $lockManager,
-+        private LoggerInterface $logger
-+        // PATCH END
++        private LockManagerInterface $lockManager
++        // END PATCH
      ) {}
  
      public function execute(OrderInterface $order, $reason = null): bool
-@@ -39,6 +47,18 @@ class CancelOrder
+@@ -39,6 +47,23 @@ class CancelOrder
              return false;
          }
  
-+        // PATCH START
++        // BEGIN PATCH
 +        $lockName = 'mollie_cancel_order_' . $order->getId();
 +
-+        if ($this->lockManager->isLocked($lockName)) {
-+            $this->logger->info('Mollie: Order ' . $order->getId() . ' is locked');
-+            sleep(1);
-+            return $this->execute($order, $reason);
++        if (!$this->lockManager->lock($lockName, 10)) {
++            throw new LockWaitException(sprintf('Unable to get lock for %s', $lockName));
 +        }
 +
-+        $this->lockManager->lock($lockName);
-+        // PATCH END
++        try {
++            return !$this->isAlreadyCancelled($order) && $this->cancelLockedOrder($order, $reason);
++        } finally {
++            $this->lockManager->unlock($lockName);
++        }
++    }
 +
++    private function cancelLockedOrder(OrderInterface $order, $reason): bool
++    {
++        // END PATCH
          $comment = __('The order was canceled');
          if ($reason !== null) {
              $comment = __('The order was canceled, reason: payment %1', $reason);
-@@ -52,6 +72,9 @@ class CancelOrder
- 
-         $this->orderManagement->cancel($order->getId());
-         $this->cancelRewardPoints->execute($order);
-+        // PATCH START
-+        $this->lockManager->unlock($lockName);
-+        // PATCH END
- 
-         return true;
-     }
