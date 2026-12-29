@@ -2755,7 +2755,7 @@
                 {
                     "description": "Fix duplicated </head> closing tag added with the Brevo tracking script, which caused content inserted before </head> to be output twice, e.g. rel=prev and rel=next links on category pages",
                     "filename": "essential/brevo/magento2-extension/fix-duplicated-head-closing-tag.patch",
-                    "version-constraint": "1.1.6"
+                    "version-constraint": ">=1.1.6"
                 }
             ]
         }
