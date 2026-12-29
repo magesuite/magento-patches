@@ -1,0 +1,24 @@
+Fixes paid gift card orders whose invoice stays open and whose gift card is never created or emailed.
+
+Root cause: CodeCharsetValidator::assertValidTextField() rejects every control character, including
+line breaks and tabs, although the storefront collects the gift card message in a textarea. The check
+runs when the gift card is created during the invoice payment, so the exception "Message contains
+invalid characters." aborts the payment notification (e.g. the Wallee capture webhook).
+Fix: allow tab, line feed and carriage return. Other control characters and "<", ">" are still rejected.
+
+diff --git a/Model/Giftcard/CodeCharsetValidator.php b/Model/Giftcard/CodeCharsetValidator.php
+index ee0306d..8f7eb38 100644
+--- a/Model/Giftcard/CodeCharsetValidator.php
++++ b/Model/Giftcard/CodeCharsetValidator.php
+@@ -51,7 +51,10 @@ class CodeCharsetValidator
+         if ($trimmed === '') {
+             return;
+         }
+-        if (preg_match('/[<>]|[\x00-\x1F\x7F]/u', $trimmed)) {
++        // BEGIN PATCH
++        // if (preg_match('/[<>]|[\x00-\x1F\x7F]/u', $trimmed)) {
++        if (preg_match('/[<>]|[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u', $trimmed)) {
++        // END PATCH
+             throw new LocalizedException(
+                 __('%1 contains invalid characters.', $fieldLabel)
+             );
