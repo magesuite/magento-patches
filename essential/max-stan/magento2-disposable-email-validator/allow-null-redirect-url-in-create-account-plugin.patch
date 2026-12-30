@@ -1,0 +1,21 @@
+Fixes TypeError during customer registration: CustomerAccountManagementPlugin::beforeCreateAccount(): Argument #4 ($redirectUrl) must be of type string, null given.
+
+Root cause: \Magento\Customer\Controller\Account\CreatePost passes the result of Session::getBeforeAuthUrl() as $redirectUrl, which is null when no URL is stored in the session. Core does not type this argument, but the plugin declares it as a non-nullable string.
+Fix: make $redirectUrl nullable. The null is passed on to core unchanged, the same as without the plugin.
+
+diff --git a/Plugin/CustomerAccountManagementPlugin.php b/Plugin/CustomerAccountManagementPlugin.php
+index 61940e0..a20e094 100644
+--- a/Plugin/CustomerAccountManagementPlugin.php
++++ b/Plugin/CustomerAccountManagementPlugin.php
+@@ -28,7 +28,10 @@ class CustomerAccountManagementPlugin
+         AccountManagementInterface $subject,
+         CustomerInterface $customer,
+         ?string $password = null,
+-        string $redirectUrl = ''
++        // BEGIN PATCH
++        // string $redirectUrl = ''
++        ?string $redirectUrl = ''
++        // END PATCH
+     ): array {
+         $result = [$customer, $password, $redirectUrl];
+         $email = $customer->getEmail();

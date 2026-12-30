@@ -2751,11 +2751,19 @@
                     "version-constraint": ">=3.3.0"
                 }
             ],
+<<<<<<< Updated upstream
             "brevo/magento2-extension": [
                 {
                     "description": "Fix duplicated </head> closing tag added with the Brevo tracking script, which caused content inserted before </head> to be output twice, e.g. rel=prev and rel=next links on category pages",
                     "filename": "essential/brevo/magento2-extension/fix-duplicated-head-closing-tag.patch",
                     "version-constraint": ">=1.1.6"
+=======
+            "max-stan/magento2-disposable-email-validator": [
+                {
+                    "description": "Allow null redirect URL in the create account plugin to fix TypeError during customer registration",
+                    "filename": "essential/max-stan/magento2-disposable-email-validator/allow-null-redirect-url-in-create-account-plugin.patch",
+                    "version-constraint": ">=1.0.0"
+>>>>>>> Stashed changes
                 }
             ]
         }
