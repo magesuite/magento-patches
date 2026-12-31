@@ -456,7 +456,7 @@
                 {
                     "description": "Fix module loading order",
                     "filename": "essential/amasty/module-advanced-permissions/m22-amasty-advanced-permission-load-order.patch",
-                    "version-constraint": "*"
+                    "version-constraint": "<1.8.0"
                 }
             ],
             "amasty/module-advanced-conditions": [
