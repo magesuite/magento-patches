@@ -1,10 +1,14 @@
+Loads Amasty_Rolepermissions after Magento_Catalog.
+
+The module customises Magento_Catalog classes but does not declare it in its sequence.
+Context is limited to one line on purpose: the surrounding lines differ between module versions
+(setup_version attribute, additional Magento_Customer entry since at least 1.8.0).
+
+diff --git a/etc/module.xml b/etc/module.xml
+index df8ba49..f9516ac 100644
 --- a/etc/module.xml
 +++ b/etc/module.xml
-@@ -10,6 +10,7 @@
-     <module name="Amasty_Rolepermissions" setup_version="1.2.0">
+@@ -10,2 +10,3 @@
          <sequence>
++            <module name="Magento_Catalog" />
              <module name="Amasty_Base" />
-+	    <module name="Magento_Catalog" />
-         </sequence>
-     </module>
- </config>
